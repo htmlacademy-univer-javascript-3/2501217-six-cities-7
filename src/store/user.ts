@@ -43,7 +43,7 @@ export const user = createReducer(INITIAL_STATE, (builder) => {
       state.authorizationStatus = AuthorizationStatus.NoAuth;
       state.user = null;
       state.error = null;
-      state.sessionError = action.payload ?? null;
+      state.sessionError = action.payload ?? state.sessionError;
     })
     .addCase(loginAction.pending, (state) => {
       state.loginStatus = RequestStatus.Loading;

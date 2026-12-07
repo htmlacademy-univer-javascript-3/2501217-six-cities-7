@@ -3,12 +3,11 @@ import { Link, useLocation } from 'react-router-dom';
 
 import { AppRoute, AuthorizationStatus, RequestStatus } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
-import { fetchFavoritesAction, logoutAction } from '@/store/api-actions';
+import { logoutAction } from '@/store/api-actions';
 import {
   getAuthError, getAuthorizationStatus, getFavoriteOfferCount, getFavoritesStatus,
   getFavoriteUpdateError, getIsLogoutLoading, getSessionError, getUser,
 } from '@/store/selectors';
-import './header.css';
 
 const HeaderView = () => {
   const dispatch = useAppDispatch();
@@ -26,10 +25,6 @@ const HeaderView = () => {
 
   const handleLogoutClick = () => {
     dispatch(logoutAction());
-  };
-
-  const handleFavoritesRetryClick = () => {
-    dispatch(fetchFavoritesAction());
   };
 
   return (
@@ -78,11 +73,8 @@ const HeaderView = () => {
         {sessionError && <p role="alert">{sessionError}</p>}
         {isAuthorized && authError && <p role="alert">{authError}</p>}
         {isAuthorized && favoriteError && <p role="alert">{favoriteError}</p>}
-        {isAuthorized && favoritesStatus === RequestStatus.Error && (
-          <div role="alert">
-            <p>Could not load your bookmarks.</p>
-            <button className="button" type="button" onClick={handleFavoritesRetryClick}>Try again</button>
-          </div>
+        {isAuthorized && favoritesStatus === RequestStatus.Error && pathname !== AppRoute.Favorites && (
+          <p role="alert">Could not load your bookmarks.</p>
         )}
       </div>
     </header>

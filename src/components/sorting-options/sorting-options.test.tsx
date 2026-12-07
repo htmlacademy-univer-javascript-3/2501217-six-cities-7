@@ -16,7 +16,6 @@ describe('SortingOptions', () => {
     await userEvent.click(screen.getByRole('button', { name: SortType.PriceLowToHigh }));
     expect(onSortingChange).toHaveBeenCalledWith(SortType.PriceLowToHigh);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle).toHaveFocus();
   });
 
   it('dismisses the menu with Escape or a click outside', async () => {

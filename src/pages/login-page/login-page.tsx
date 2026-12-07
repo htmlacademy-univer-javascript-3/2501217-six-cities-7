@@ -9,7 +9,6 @@ import { changeCity } from '@/store/action';
 import { loginAction } from '@/store/api-actions';
 import { getAuthError, getAuthorizationStatus, getIsLoginLoading, getIsLogoutLoading } from '@/store/selectors';
 import type { AuthData } from '@/types/auth';
-import './login-page.css';
 
 const PASSWORD_PATTERN = '(?=.*\\p{L})(?=.*\\p{Nd}).+';
 const LOGIN_ERROR_ID = 'login-error';

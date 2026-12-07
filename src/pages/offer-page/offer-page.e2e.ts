@@ -8,6 +8,15 @@ const OFFER_PATH = `/offer/${BROWSER_OFFER.id}`;
 const REVIEW_TEXT = 'The apartment was comfortable and very close to the city center.';
 const NEXT_REVIEW_TEXT = 'The host was helpful and gave us excellent local recommendations.';
 
+test('allows retrying after the offer fails to load', async ({ page }) => {
+  await mockBrowserApi(page, { failFirstOffer: true });
+  await page.goto(OFFER_PATH);
+
+  await expect(page.getByRole('alert')).toContainText('Could not load the offer.');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { name: BROWSER_OFFER.title })).toBeVisible();
+});
+
 test('renders offer details, limits the gallery and nearby listings, and hides the review form for guests', async ({ page }) => {
   const calls = await mockBrowserApi(page);
   await page.goto(OFFER_PATH);
@@ -29,26 +38,6 @@ test('renders offer details, limits the gallery and nearby listings, and hides t
     BROWSER_NEIGHBORS.slice(0, NEARBY_OFFERS_COUNT).map(({ title }) => title)
   );
   expect(calls).not.toContain(`GET ${ApiRoute.Offers}`);
-});
-
-test('keeps all gallery photos inside the gallery on tablet and mobile', async ({ page }) => {
-  await mockBrowserApi(page);
-  await page.goto(OFFER_PATH);
-
-  const gallery = page.locator('.offer__gallery');
-  await expect(gallery.locator('img')).toHaveCount(MAX_OFFER_IMAGES_COUNT);
-
-  for (const width of [820, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    const arePhotosWithinGallery = await gallery.evaluate((element) => {
-      const bounds = element.getBoundingClientRect();
-      return Array.from(element.children).every((photo) => {
-        const photoBounds = photo.getBoundingClientRect();
-        return photoBounds.height > 0 && photoBounds.bottom <= bounds.bottom;
-      });
-    });
-    expect(arePhotosWithinGallery).toBe(true);
-  }
 });
 
 test('locks the form during submission, preserves input on failure and resets after success', async ({ page }) => {
@@ -97,14 +86,11 @@ test('locks the form during submission, preserves input on failure and resets af
   await expect(page.getByRole('heading', { name: 'Reviews · 3' })).toBeVisible();
 });
 
-test('keeps displaying the offer when reviews fail and retries the unavailable section', async ({ page }) => {
+test('keeps displaying the offer and reports unavailable reviews', async ({ page }) => {
   await mockBrowserApi(page, { authorized: true, failFirstComments: true });
   await page.goto(OFFER_PATH);
 
   await expect(page.getByRole('heading', { name: BROWSER_OFFER.title })).toBeVisible();
   await expect(page.getByRole('alert')).toContainText('Could not load reviews.');
   await expect(page.getByRole('textbox', { name: 'Your review' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Retry loading offer details' }).click();
-  await expect(page.getByRole('heading', { name: 'Reviews · 1' })).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Your review' })).toBeVisible();
 });

@@ -37,7 +37,7 @@ const PlaceCardView = ({ offer, variant = CardVariant.City, onActiveOfferChange 
       )}
       <div className={`${variant}__image-wrapper place-card__image-wrapper`}>
         <Link to={offerPath}>
-          <img className="place-card__image" src={previewImage} width={width} height={height} alt={title} loading="lazy" />
+          <img className="place-card__image" src={previewImage} width={width} height={height} alt={title} />
         </Link>
       </div>
       <div className={isFavoriteCard ? 'favorites__card-info place-card__info' : 'place-card__info'}>

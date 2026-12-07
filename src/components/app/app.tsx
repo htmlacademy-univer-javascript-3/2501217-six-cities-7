@@ -12,7 +12,6 @@ import { NotFoundPage } from '@/pages/not-found-page/not-found-page';
 import { OfferPage } from '@/pages/offer-page/offer-page';
 import { PrivateRoute } from '@/components/private-route/private-route';
 import { Spinner } from '@/components/spinner/spinner';
-import './app.css';
 
 export const App = () => {
   const dispatch = useAppDispatch();

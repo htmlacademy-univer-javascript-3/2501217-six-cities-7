@@ -15,7 +15,6 @@ import { getCity, getCityOffers, getOffersStatus } from '@/store/selectors';
 import type { CityName, Offer } from '@/types/offer';
 import type { Sorting } from '@/types/sorting';
 import { sortOffers } from '@/utils/sort-offers';
-import './main-page.css';
 
 export const MainPage = () => {
   const dispatch = useAppDispatch();

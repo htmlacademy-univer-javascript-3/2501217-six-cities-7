@@ -5,15 +5,13 @@ import { AppRoute, BookmarkVariant, MAX_OFFER_IMAGES_COUNT, NEARBY_OFFERS_COUNT,
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
 import { clearOffer } from '@/store/action';
 import { fetchOfferAction } from '@/store/api-actions';
-import { getNearbyOffers, getOffer, getOfferComments, getOfferStatus, getRequestedOfferId } from '@/store/selectors';
+import { getNearbyOffers, getOffer, getOfferStatus, getRequestedOfferId } from '@/store/selectors';
 import { BookmarkButton } from '@/components/bookmark-button/bookmark-button';
 import { Header } from '@/components/header/header';
 import { OffersMap } from '@/components/map/map';
 import { NearbyOffersList } from '@/components/nearby-offers-list/nearby-offers-list';
-import { Spinner } from '@/components/spinner/spinner';
 import { getRatingWidth } from '@/utils/get-rating-width';
 import { OfferReviews } from './offer-reviews';
-import './offer-page.css';
 
 const SINGULAR_COUNT = 1;
 
@@ -22,7 +20,6 @@ export const OfferPage = () => {
   const dispatch = useAppDispatch();
   const offer = useAppSelector(getOffer);
   const allNearbyOffers = useAppSelector(getNearbyOffers);
-  const comments = useAppSelector(getOfferComments);
   const nearbyOffers = useMemo(() => (
     allNearbyOffers?.filter(({ id }) => id !== offerId).slice(0, NEARBY_OFFERS_COUNT) ?? []
   ), [allNearbyOffers, offerId]);
@@ -53,14 +50,7 @@ export const OfferPage = () => {
   }
 
   if (requestedOfferId !== offerId || status === OfferRequestStatus.Loading) {
-    return (
-      <div className="page">
-        <Header />
-        <main className="page__main page__main--offer">
-          <Spinner message="Loading offer..." />
-        </main>
-      </div>
-    );
+    return null;
   }
 
   if (status === OfferRequestStatus.Error || !offer) {
@@ -79,7 +69,6 @@ export const OfferPage = () => {
 
   const galleryImages = offer.images.slice(0, MAX_OFFER_IMAGES_COUNT);
   const imageOccurrences = new Map<string, number>();
-  const hasSectionError = comments === null || allNearbyOffers === null;
 
   return (
     <div className="page">
@@ -128,7 +117,7 @@ export const OfferPage = () => {
               </div>
               <ul className="offer__features">
                 <li className="offer__feature offer__feature--entire">
-                  {offer.type}
+                  {offer.type.charAt(0).toUpperCase() + offer.type.slice(1)}
                 </li>
                 <li className="offer__feature offer__feature--bedrooms">
                   {offer.bedrooms} {offer.bedrooms === SINGULAR_COUNT ? 'Bedroom' : 'Bedrooms'}
@@ -181,7 +170,6 @@ export const OfferPage = () => {
                 </div>
               </div>
               <OfferReviews key={offer.id} offerId={offer.id} />
-              {hasSectionError && <button className="button" type="button" onClick={handleOfferRetryClick}>Retry loading offer details</button>}
             </div>
           </div>
           <OffersMap offers={mapOffers} activeOfferId={offer.id} city={offer.city} className="offer__map map" isInteractive={false} />

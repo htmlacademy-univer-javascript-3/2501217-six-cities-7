@@ -6,7 +6,6 @@ import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
 import { postReviewAction } from '@/store/api-actions';
 import { getIsReviewSubmitting } from '@/store/selectors';
 import type { Offer, ReviewData } from '@/types/offer';
-import './review-form.css';
 
 interface ReviewFormProps {
   offerId: Offer['id'];

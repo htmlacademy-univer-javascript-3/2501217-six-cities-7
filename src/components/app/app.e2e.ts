@@ -1,7 +1,7 @@
 import { expect, test } from '@/utils/browser-test';
 
 import { ApiRoute, AppRoute } from '@/const';
-import { BROWSER_OFFERS, mockBrowserApi } from '@/utils/browser-mocks';
+import { AUTH_TOKEN_KEY, BROWSER_OFFERS, mockBrowserApi } from '@/utils/browser-mocks';
 import { MOCK_AUTH, MOCK_USER } from '@/utils/mocks';
 
 test('redirects guests, signs in with a valid password and logs out from Favorites', async ({ page }) => {
@@ -27,7 +27,7 @@ test('redirects guests, signs in with a valid password and logs out from Favorit
   await expect(page).toHaveURL(AppRoute.Main);
   await expect(page.getByRole('heading', { name: BROWSER_OFFERS[0].title })).toBeVisible();
   expect((await favoritesRequest).headers()['x-token']).toBe(MOCK_AUTH.token);
-  expect(await page.evaluate(() => localStorage.getItem('six-cities-token'))).toBe(MOCK_AUTH.token);
+  expect(await page.evaluate((tokenKey) => localStorage.getItem(tokenKey), AUTH_TOKEN_KEY)).toBe(MOCK_AUTH.token);
   expect(calls.filter((call) => call === `GET ${ApiRoute.Offers}`)).toHaveLength(1);
 
   await page.goto(AppRoute.Login);
@@ -38,8 +38,19 @@ test('redirects guests, signs in with a valid password and logs out from Favorit
 
   await page.getByRole('button', { name: 'Log Out' }).click();
   await expect(page).toHaveURL(AppRoute.Login);
-  expect(await page.evaluate(() => localStorage.getItem('six-cities-token'))).toBeNull();
+  expect(await page.evaluate((tokenKey) => localStorage.getItem(tokenKey), AUTH_TOKEN_KEY)).toBeNull();
   expect(calls.filter((call) => call === `GET ${ApiRoute.Offers}`)).toHaveLength(2);
+});
+
+test('clears an expired token and keeps Favorites private', async ({ page }) => {
+  const calls = await mockBrowserApi(page, { expiredSession: true });
+
+  await page.goto(AppRoute.Favorites);
+
+  await expect(page).toHaveURL(AppRoute.Login);
+  await expect(page.getByRole('alert')).toHaveText('Please sign in again to continue.');
+  expect(await page.evaluate((tokenKey) => localStorage.getItem(tokenKey), AUTH_TOKEN_KEY)).toBeNull();
+  expect(calls).not.toContain(`GET ${ApiRoute.Favorite}`);
 });
 
 test('redirects unknown routes and missing offers to the 404 page', async ({ page }) => {
@@ -52,17 +63,4 @@ test('redirects unknown routes and missing offers to the 404 page', async ({ pag
 
   await page.getByRole('link', { name: 'Go to the main page' }).click();
   await expect(page).toHaveURL(AppRoute.Main);
-});
-
-test('keeps offer content and the review form inside a narrow viewport', async ({ page }) => {
-  const viewport = { width: 390, height: 844 };
-  await page.setViewportSize(viewport);
-  await mockBrowserApi(page, { authorized: true });
-  await page.goto(AppRoute.Main);
-
-  await expect(page.getByRole('heading', { name: BROWSER_OFFERS[0].title })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
-  await page.getByRole('heading', { name: BROWSER_OFFERS[0].title }).getByRole('link').click();
-  await expect(page.getByRole('textbox', { name: 'Your review' })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
 });

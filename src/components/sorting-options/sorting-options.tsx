@@ -15,7 +15,6 @@ const ESCAPE_KEY = 'Escape';
 const SortingOptionsView = ({ sorting, onSortingChange }: SortingOptionsProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const sortingRef = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -36,7 +35,6 @@ const SortingOptionsView = ({ sorting, onSortingChange }: SortingOptionsProps) =
 
   const handleOptionClick = (option: Sorting) => {
     onSortingChange(option);
-    toggleRef.current?.focus();
     setIsOpen(false);
   };
 
@@ -48,7 +46,6 @@ const SortingOptionsView = ({ sorting, onSortingChange }: SortingOptionsProps) =
 
   const handleSortingKeyDown = (evt: KeyboardEvent<HTMLDivElement>) => {
     if (isOpen && evt.key === ESCAPE_KEY) {
-      toggleRef.current?.focus();
       setIsOpen(false);
     }
   };
@@ -70,7 +67,6 @@ const SortingOptionsView = ({ sorting, onSortingChange }: SortingOptionsProps) =
         type="button"
         aria-expanded={isOpen}
         onClick={handleToggleClick}
-        ref={toggleRef}
       >
         {sorting}
         <svg className="places__sorting-arrow" width="7" height="4" aria-hidden="true">
