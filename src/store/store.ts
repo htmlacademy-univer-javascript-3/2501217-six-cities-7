@@ -1,11 +1,10 @@
 import { configureStore } from '@reduxjs/toolkit';
 
-import { createAPI, setUnauthorizedHandler } from '@/services/api';
-import { AuthorizationStatus } from '@/const';
-import { requireAuthorization } from './action';
+import { createApi, setUnauthorizedHandler } from '@/services/api';
+import { invalidateSession } from './action';
 import { reducer } from './reducer';
 
-const api = createAPI();
+const api = createApi();
 
 export const store = configureStore({
   reducer,
@@ -17,7 +16,7 @@ export const store = configureStore({
 });
 
 setUnauthorizedHandler(api, () => {
-  store.dispatch(requireAuthorization(AuthorizationStatus.NoAuth));
+  store.dispatch(invalidateSession());
 });
 
 export type State = ReturnType<typeof store.getState>;

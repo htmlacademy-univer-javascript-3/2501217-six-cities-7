@@ -1,18 +1,18 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { CityList } from '@/components/city-list/city-list';
 import { EmptyOffers } from '@/components/empty-offers/empty-offers';
 import { OfferList } from '@/components/offer-list/offer-list';
 import { Header } from '@/components/header/header';
-import { CITIES, SortType } from '@/const';
-import { Map } from '@/components/map/map';
+import { CITIES, RequestStatus, SortType } from '@/const';
+import { OffersMap } from '@/components/map/map';
 import { SortingOptions } from '@/components/sorting-options/sorting-options';
 import { Spinner } from '@/components/spinner/spinner';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
 import { changeCity } from '@/store/action';
 import { fetchOffersAction } from '@/store/api-actions';
-import { getCity, getCityOffers, getHasOffersError, getIsOffersLoading } from '@/store/selectors';
-import type { City, Offer } from '@/types/offer';
+import { getCity, getCityOffers, getOffersStatus } from '@/store/selectors';
+import type { CityName, Offer } from '@/types/offer';
 import type { Sorting } from '@/types/sorting';
 import { sortOffers } from '@/utils/sort-offers';
 
@@ -20,14 +20,21 @@ export const MainPage = () => {
   const dispatch = useAppDispatch();
   const city = useAppSelector(getCity);
   const offers = useAppSelector(getCityOffers);
-  const isOffersLoading = useAppSelector(getIsOffersLoading);
-  const hasOffersError = useAppSelector(getHasOffersError);
+  const status = useAppSelector(getOffersStatus);
+  const isLoading = status === RequestStatus.Idle || status === RequestStatus.Loading;
   const [sorting, setSorting] = useState<Sorting>(SortType.Popular);
   const [activeOfferId, setActiveOfferId] = useState<Offer['id'] | null>(null);
   const sortedOffers = useMemo(() => sortOffers(offers, sorting), [offers, sorting]);
-  const isEmpty = offers.length === 0;
+  const firstOffer = offers[0];
+  const isEmpty = !firstOffer;
 
-  const handleCityChange = useCallback((selectedCity: City['name']) => {
+  useEffect(() => {
+    if (status === RequestStatus.Idle) {
+      dispatch(fetchOffersAction());
+    }
+  }, [dispatch, status]);
+
+  const handleCityChange = useCallback((selectedCity: CityName) => {
     if (selectedCity !== city) {
       dispatch(changeCity(selectedCity));
       setSorting(SortType.Popular);
@@ -44,13 +51,13 @@ export const MainPage = () => {
     dispatch(fetchOffersAction());
   };
 
-  if (isOffersLoading || hasOffersError) {
+  if (isLoading || status === RequestStatus.Error) {
     return (
       <div className="page page--gray page--main">
         <Header />
         <main className="page__main page__main--index">
           <h1 className="visually-hidden">Cities</h1>
-          {isOffersLoading ? <Spinner /> : (
+          {isLoading ? <Spinner /> : (
             <div className="cities__status-wrapper" role="alert">
               <p className="cities__status">Could not load offers. Please try again.</p>
               <button className="button" type="button" onClick={handleOffersRetryClick}>Try again</button>
@@ -85,7 +92,7 @@ export const MainPage = () => {
                 />
               </section>
               <div className="cities__right-section">
-                <Map offers={offers} city={offers[0].city} activeOfferId={activeOfferId} />
+                <OffersMap offers={offers} city={firstOffer.city} activeOfferId={activeOfferId} />
               </div>
             </div>
           )}

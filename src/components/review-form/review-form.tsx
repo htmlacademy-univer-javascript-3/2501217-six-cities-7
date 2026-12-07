@@ -1,27 +1,37 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 
-import { MAX_REVIEW_LENGTH, MIN_REVIEW_LENGTH, REVIEW_RATING_RANGE } from '@/const';
+import { ReviewLength, ReviewRating } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
 import { postReviewAction } from '@/store/api-actions';
 import { getIsReviewSubmitting } from '@/store/selectors';
-import type { Offer } from '@/types/offer';
+import type { Offer, ReviewData } from '@/types/offer';
 
 interface ReviewFormProps {
   offerId: Offer['id'];
 }
 
-const REVIEW_RATINGS = [5, 4, 3, 2, 1] as const;
+const RATING_OPTIONS = [
+  { rating: ReviewRating.Perfect, label: 'perfect' },
+  { rating: ReviewRating.Good, label: 'good' },
+  { rating: ReviewRating.NotBad, label: 'not bad' },
+  { rating: ReviewRating.Badly, label: 'badly' },
+  { rating: ReviewRating.Terribly, label: 'terribly' },
+] as const;
+
+type ReviewDraft = Pick<ReviewData, 'comment'> & { rating: ReviewData['rating'] | null };
+
+const EMPTY_REVIEW: ReviewDraft = { comment: '', rating: null };
+const REVIEW_HELP_ID = 'review-help';
 
 export const ReviewForm = ({ offerId }: ReviewFormProps) => {
   const dispatch = useAppDispatch();
   const isSubmitting = useAppSelector(getIsReviewSubmitting);
-  const [review, setReview] = useState({ comment: '', rating: '' });
+  const [review, setReview] = useState(EMPTY_REVIEW);
   const isMountedRef = useRef(false);
-  const selectedRating = Number(review.rating);
-  const isRatingInRange = selectedRating >= REVIEW_RATING_RANGE.min && selectedRating <= REVIEW_RATING_RANGE.max;
-  const comment = review.comment.trim();
-  const isValid = comment.length >= MIN_REVIEW_LENGTH && comment.length <= MAX_REVIEW_LENGTH && isRatingInRange;
+  const { comment, rating: selectedRating } = review;
+  const isCommentValid = comment.length >= ReviewLength.Min && comment.length <= ReviewLength.Max;
+  const isValid = selectedRating !== null && isCommentValid;
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -30,6 +40,15 @@ export const ReviewForm = ({ offerId }: ReviewFormProps) => {
       isMountedRef.current = false;
     };
   }, []);
+
+  const handleRatingChange = (rating: ReviewData['rating']) => {
+    setReview((current) => ({ ...current, rating }));
+  };
+
+  const handleCommentChange = (evt: ChangeEvent<HTMLTextAreaElement>) => {
+    const { value } = evt.currentTarget;
+    setReview((current) => ({ ...current, comment: value }));
+  };
 
   const handleFormSubmit = (evt: FormEvent<HTMLFormElement>) => {
     evt.preventDefault();
@@ -40,18 +59,18 @@ export const ReviewForm = ({ offerId }: ReviewFormProps) => {
 
     dispatch(postReviewAction({ offerId, comment, rating: selectedRating })).then((action) => {
       if (isMountedRef.current && postReviewAction.fulfilled.match(action)) {
-        setReview({ comment: '', rating: '' });
+        setReview(EMPTY_REVIEW);
       }
     });
   };
 
   return (
-    <form className="reviews__form form" onSubmit={handleFormSubmit}>
+    <form className="reviews__form form" onSubmit={handleFormSubmit} aria-busy={isSubmitting}>
       <label className="reviews__label form__label" htmlFor="review">
         Your review
       </label>
       <div className="reviews__rating-form form__rating">
-        {REVIEW_RATINGS.map((rating) => (
+        {RATING_OPTIONS.map(({ rating, label }) => (
           <Fragment key={rating}>
             <input
               className="form__rating-input visually-hidden"
@@ -59,13 +78,14 @@ export const ReviewForm = ({ offerId }: ReviewFormProps) => {
               value={rating}
               id={`${rating}-stars`}
               type="radio"
-              checked={review.rating === String(rating)}
-              onChange={(evt) => setReview((current) => ({ ...current, rating: evt.target.value }))}
+              aria-label={`${rating} ${rating === ReviewRating.Terribly ? 'star' : 'stars'}`}
+              checked={selectedRating === rating}
+              onChange={() => handleRatingChange(rating)}
               disabled={isSubmitting}
             />
-            <label htmlFor={`${rating}-stars`} className="reviews__rating-label form__rating-label" title={['perfect', 'good', 'not bad', 'badly', 'terribly'][REVIEW_RATING_RANGE.max - rating]}>
-              <svg className="form__star-image" width="37" height="33">
-                <use xlinkHref="#icon-star" />
+            <label htmlFor={`${rating}-stars`} className="reviews__rating-label form__rating-label" title={label}>
+              <svg className="form__star-image" width="37" height="33" aria-hidden="true">
+                <use href="#icon-star" />
               </svg>
             </label>
           </Fragment>
@@ -75,17 +95,18 @@ export const ReviewForm = ({ offerId }: ReviewFormProps) => {
         className="reviews__textarea form__textarea"
         id="review"
         name="review"
+        aria-describedby={REVIEW_HELP_ID}
         placeholder="Tell how was your stay"
-        value={review.comment}
-        onChange={(evt) => setReview((current) => ({ ...current, comment: evt.target.value }))}
-        minLength={MIN_REVIEW_LENGTH}
-        maxLength={MAX_REVIEW_LENGTH}
+        value={comment}
+        onChange={handleCommentChange}
+        minLength={ReviewLength.Min}
+        maxLength={ReviewLength.Max}
         disabled={isSubmitting}
         required
       />
       <div className="reviews__button-wrapper">
-        <p className="reviews__help">
-          To submit review please make sure to set <span className="reviews__star">rating</span> and describe your stay with at least <b className="reviews__text-amount">{MIN_REVIEW_LENGTH} characters</b>.
+        <p className="reviews__help" id={REVIEW_HELP_ID}>
+          Choose a <span className="reviews__star">rating</span> and describe your stay in <b className="reviews__text-amount">{ReviewLength.Min} to {ReviewLength.Max} characters</b>.
         </p>
         <button className="reviews__submit form__submit button" type="submit" disabled={!isValid || isSubmitting}>
           Submit

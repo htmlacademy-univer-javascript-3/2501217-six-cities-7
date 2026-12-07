@@ -1,24 +1,36 @@
-export interface City {
-  name: string;
-  location: {
-    latitude: number;
-    longitude: number;
-    zoom: number;
-  };
+import type { CardVariant, CITIES, OfferType } from '@/const';
+
+export type CityName = typeof CITIES[number];
+type AccommodationType = typeof OfferType[keyof typeof OfferType];
+export type OfferCardVariant = typeof CardVariant[keyof typeof CardVariant];
+
+export interface Location {
+  latitude: number;
+  longitude: number;
+  zoom: number;
 }
 
-export interface Offer {
+export interface City {
+  name: CityName;
+  location: Location;
+}
+
+export interface OfferSummary {
   id: string;
   title: string;
-  type: string;
+  type: AccommodationType;
   price: number;
-  previewImage: string;
   city: City;
-  location: City['location'];
-  isFavorite: boolean;
+  location: Location;
   isPremium: boolean;
   rating: number;
 }
+
+export interface Offer extends OfferSummary {
+  previewImage: string;
+}
+
+export type OfferResponse<OfferData extends OfferSummary = Offer> = OfferData & { isFavorite: boolean };
 
 export interface Host {
   name: string;
@@ -26,7 +38,7 @@ export interface Host {
   isPro: boolean;
 }
 
-export interface DetailedOffer extends Omit<Offer, 'previewImage'> {
+export interface DetailedOffer extends OfferSummary {
   description: string;
   bedrooms: number;
   goods: string[];
@@ -45,8 +57,8 @@ export interface Review {
 
 export interface OfferPageData {
   offer: DetailedOffer;
-  nearbyOffers: Offer[];
-  comments: Review[];
+  nearbyOffers: Offer[] | null;
+  comments: Review[] | null;
 }
 
 export interface ReviewData {
