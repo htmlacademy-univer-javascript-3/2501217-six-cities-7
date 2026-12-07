@@ -1,6 +1,6 @@
-import { AuthorizationStatus, RequestStatus } from '@/const';
+import { RequestStatus } from '@/const';
 import { makeOffer } from '@/utils/mocks';
-import { requireAuthorization } from './action';
+import { invalidateSession } from './action';
 import { fetchFavoritesAction, updateFavoriteAction } from './api-actions';
 import { favorites } from './favorites';
 
@@ -14,7 +14,7 @@ describe('favorites reducer', () => {
 
     expect(pending.status).toBe(RequestStatus.Loading);
     expect(loaded).toMatchObject({ status: RequestStatus.Success, items: [savedOffer], requestId: null });
-    expect(favorites(loaded, requireAuthorization(AuthorizationStatus.NoAuth))).toMatchObject({
+    expect(favorites(loaded, invalidateSession())).toMatchObject({
       status: RequestStatus.Idle, items: [],
     });
   });

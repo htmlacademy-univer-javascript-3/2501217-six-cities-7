@@ -7,7 +7,8 @@ import { store } from '@/store/store';
 
 import { App } from './components/app/app';
 
-const rootElement = document.getElementById('root');
+const ROOT_ELEMENT_ID = 'root';
+const rootElement = document.getElementById(ROOT_ELEMENT_ID);
 
 if (!rootElement) {
   throw new Error('Missing application root');

@@ -5,7 +5,7 @@ import { ReviewLength, ReviewRating } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
 import { postReviewAction } from '@/store/api-actions';
 import { getIsReviewSubmitting } from '@/store/selectors';
-import type { Offer } from '@/types/offer';
+import type { Offer, ReviewData } from '@/types/offer';
 import './review-form.css';
 
 interface ReviewFormProps {
@@ -20,7 +20,9 @@ const RATING_OPTIONS = [
   { rating: ReviewRating.Terribly, label: 'terribly' },
 ] as const;
 
-const EMPTY_REVIEW = { comment: '', rating: '' };
+type ReviewDraft = Pick<ReviewData, 'comment'> & { rating: ReviewData['rating'] | null };
+
+const EMPTY_REVIEW: ReviewDraft = { comment: '', rating: null };
 const REVIEW_HELP_ID = 'review-help';
 
 export const ReviewForm = ({ offerId }: ReviewFormProps) => {
@@ -28,10 +30,10 @@ export const ReviewForm = ({ offerId }: ReviewFormProps) => {
   const isSubmitting = useAppSelector(getIsReviewSubmitting);
   const [review, setReview] = useState(EMPTY_REVIEW);
   const isMountedRef = useRef(false);
-  const selectedRating = Number(review.rating);
-  const isRatingInRange = selectedRating >= ReviewRating.Terribly && selectedRating <= ReviewRating.Perfect;
+  const { rating: selectedRating } = review;
   const comment = review.comment.trim();
-  const isValid = comment.length >= ReviewLength.Min && comment.length <= ReviewLength.Max && isRatingInRange;
+  const isCommentValid = comment.length >= ReviewLength.Min && comment.length <= ReviewLength.Max;
+  const isValid = selectedRating !== null && isCommentValid;
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -41,9 +43,8 @@ export const ReviewForm = ({ offerId }: ReviewFormProps) => {
     };
   }, []);
 
-  const handleRatingChange = (evt: ChangeEvent<HTMLInputElement>) => {
-    const { value } = evt.currentTarget;
-    setReview((current) => ({ ...current, rating: value }));
+  const handleRatingChange = (rating: ReviewData['rating']) => {
+    setReview((current) => ({ ...current, rating }));
   };
 
   const handleCommentChange = (evt: ChangeEvent<HTMLTextAreaElement>) => {
@@ -80,8 +81,8 @@ export const ReviewForm = ({ offerId }: ReviewFormProps) => {
               id={`${rating}-stars`}
               type="radio"
               aria-label={`${rating} ${rating === ReviewRating.Terribly ? 'star' : 'stars'}`}
-              checked={review.rating === String(rating)}
-              onChange={handleRatingChange}
+              checked={selectedRating === rating}
+              onChange={() => handleRatingChange(rating)}
               disabled={isSubmitting}
             />
             <label htmlFor={`${rating}-stars`} className="reviews__rating-label form__rating-label" title={label}>
@@ -107,7 +108,7 @@ export const ReviewForm = ({ offerId }: ReviewFormProps) => {
       />
       <div className="reviews__button-wrapper">
         <p className="reviews__help" id={REVIEW_HELP_ID}>
-          To submit review please make sure to set <span className="reviews__star">rating</span> and describe your stay with at least <b className="reviews__text-amount">{ReviewLength.Min} characters</b>.
+          Choose a <span className="reviews__star">rating</span> and describe your stay in <b className="reviews__text-amount">{ReviewLength.Min} to {ReviewLength.Max} characters</b>.
         </p>
         <button className="reviews__submit form__submit button" type="submit" disabled={!isValid || isSubmitting}>
           Submit

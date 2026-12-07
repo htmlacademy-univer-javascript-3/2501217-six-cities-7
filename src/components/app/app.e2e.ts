@@ -19,7 +19,7 @@ test('redirects guests, signs in with a valid password and logs out from Favorit
   expect(await password.evaluate((input) => (input as HTMLInputElement).validity.patternMismatch)).toBe(true);
   expect(calls).not.toContain(`POST ${ApiRoute.Login}`);
 
-  await password.fill('a1');
+  await password.fill('я1');
   const favoritesRequest = page.waitForRequest((request) => (
     request.method() === 'GET' && request.url().endsWith(ApiRoute.Favorite)
   ));

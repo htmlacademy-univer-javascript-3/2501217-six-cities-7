@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 
 import { AppRoute, AuthorizationStatus } from '@/const';
@@ -6,7 +7,7 @@ import { getAuthorizationStatus } from '@/store/selectors';
 import { Spinner } from '@/components/spinner/spinner';
 
 interface PrivateRouteProps {
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 export const PrivateRoute = ({ children }: PrivateRouteProps) => {

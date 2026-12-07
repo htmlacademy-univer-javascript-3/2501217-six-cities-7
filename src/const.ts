@@ -4,6 +4,7 @@ export const AppRoute = {
   Favorites: '/favorites',
   Offer: '/offer/:id',
   NotFound: '/404',
+  Unknown: '*',
 } as const;
 
 export const AuthorizationStatus = {
@@ -70,9 +71,16 @@ export const CardVariant = {
   Favorite: 'favorites',
 } as const;
 
+export const BookmarkVariant = {
+  Card: 'place-card',
+  Offer: 'offer',
+} as const;
+
 export const ErrorMessage = {
   Session: 'Could not check your session. Sign in to continue.',
+  SessionInvalid: 'Please sign in again to continue.',
   SignIn: 'Could not sign in. Please try again.',
+  Credentials: 'Please enter a valid email and a password with at least one letter and one number.',
   SignOut: 'Could not sign out. Please try again.',
   Bookmark: 'Could not update your bookmarks. Please try again.',
   Review: 'Could not submit your review. Please try again.',

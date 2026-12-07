@@ -3,7 +3,7 @@ import { createReducer } from '@reduxjs/toolkit';
 import { AuthorizationStatus, ErrorMessage, RequestStatus } from '@/const';
 import type { AuthorizationState, UserData } from '@/types/auth';
 import type { RequestState } from '@/types/request-status';
-import { requireAuthorization } from './action';
+import { invalidateSession } from './action';
 import { checkAuthAction, loginAction, logoutAction } from './api-actions';
 
 interface UserState {
@@ -26,12 +26,11 @@ const INITIAL_STATE: UserState = {
 
 export const user = createReducer(INITIAL_STATE, (builder) => {
   builder
-    .addCase(requireAuthorization, (state, action) => {
-      state.authorizationStatus = action.payload;
-
-      if (action.payload !== AuthorizationStatus.Auth) {
-        state.user = null;
-      }
+    .addCase(invalidateSession, (state) => {
+      state.authorizationStatus = AuthorizationStatus.NoAuth;
+      state.user = null;
+      state.error = null;
+      state.sessionError = ErrorMessage.SessionInvalid;
     })
     .addCase(checkAuthAction.fulfilled, (state, action) => {
       state.authorizationStatus = AuthorizationStatus.Auth;
@@ -43,6 +42,7 @@ export const user = createReducer(INITIAL_STATE, (builder) => {
     .addCase(checkAuthAction.rejected, (state, action) => {
       state.authorizationStatus = AuthorizationStatus.NoAuth;
       state.user = null;
+      state.error = null;
       state.sessionError = action.payload ?? null;
     })
     .addCase(loginAction.pending, (state) => {
@@ -67,9 +67,12 @@ export const user = createReducer(INITIAL_STATE, (builder) => {
       state.authorizationStatus = AuthorizationStatus.NoAuth;
       state.user = null;
       state.logoutStatus = RequestStatus.Success;
+      state.sessionError = null;
     })
     .addCase(logoutAction.rejected, (state, action) => {
       state.logoutStatus = RequestStatus.Error;
-      state.error = action.payload ?? ErrorMessage.SignOut;
+      if (state.authorizationStatus === AuthorizationStatus.Auth) {
+        state.error = action.payload ?? ErrorMessage.SignOut;
+      }
     });
 });

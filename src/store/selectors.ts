@@ -2,7 +2,7 @@ import { createSelector } from '@reduxjs/toolkit';
 
 import { AuthorizationStatus, RequestStatus } from '@/const';
 import type { State } from '@/store/store';
-import type { City, Offer } from '@/types/offer';
+import type { CityName, Offer } from '@/types/offer';
 
 export const getCity = (state: State) => state.offers.city;
 const getOffers = (state: State) => state.offers.offers;
@@ -23,7 +23,7 @@ export const getOfferStatus = (state: State) => state.offer.status;
 export const getIsReviewSubmitting = (state: State) => state.reviews.submitRequestId !== null;
 export const getReviewError = (state: State) => state.reviews.submitError;
 export const getCanPostReview = (state: State, offerId: Offer['id']) => (
-  getAuthorizationStatus(state) === AuthorizationStatus.Auth && state.reviews.offerId === offerId &&
+  getAuthorizationStatus(state) === AuthorizationStatus.Auth && getOffer(state)?.id === offerId &&
   getOfferComments(state) !== null && !getIsReviewSubmitting(state)
 );
 
@@ -44,7 +44,7 @@ export const getFavoriteOfferCount = (state: State) => getFavoriteOffers(state).
 export const getFavoriteOffersByCity = createSelector(
   [getFavoriteOffers],
   (offers) => {
-    const offersByCity = new Map<City['name'], Offer[]>();
+    const offersByCity = new Map<CityName, Offer[]>();
 
     for (const offer of offers) {
       const city = offer.city.name;

@@ -1,7 +1,7 @@
-import type { City } from '@/types/offer';
+import type { CityName } from '@/types/offer';
 
 interface EmptyOffersProps {
-  city: City['name'];
+  city: CityName;
 }
 
 export const EmptyOffers = ({ city }: EmptyOffersProps) => (

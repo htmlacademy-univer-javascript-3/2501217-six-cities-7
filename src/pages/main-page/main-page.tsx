@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { CityList } from '@/components/city-list/city-list';
 import { EmptyOffers } from '@/components/empty-offers/empty-offers';
@@ -12,7 +12,7 @@ import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
 import { changeCity } from '@/store/action';
 import { fetchOffersAction } from '@/store/api-actions';
 import { getCity, getCityOffers, getOffersStatus } from '@/store/selectors';
-import type { City, Offer } from '@/types/offer';
+import type { CityName, Offer } from '@/types/offer';
 import type { Sorting } from '@/types/sorting';
 import { sortOffers } from '@/utils/sort-offers';
 import './main-page.css';
@@ -26,9 +26,16 @@ export const MainPage = () => {
   const [sorting, setSorting] = useState<Sorting>(SortType.Popular);
   const [activeOfferId, setActiveOfferId] = useState<Offer['id'] | null>(null);
   const sortedOffers = useMemo(() => sortOffers(offers, sorting), [offers, sorting]);
-  const isEmpty = offers.length === 0;
+  const firstOffer = offers[0];
+  const isEmpty = !firstOffer;
 
-  const handleCityChange = useCallback((selectedCity: City['name']) => {
+  useEffect(() => {
+    if (status === RequestStatus.Idle) {
+      dispatch(fetchOffersAction());
+    }
+  }, [dispatch, status]);
+
+  const handleCityChange = useCallback((selectedCity: CityName) => {
     if (selectedCity !== city) {
       dispatch(changeCity(selectedCity));
       setSorting(SortType.Popular);
@@ -73,7 +80,7 @@ export const MainPage = () => {
           </section>
         </div>
         <div className="cities">
-          {isEmpty ? <EmptyOffers city={city} /> : (
+          {firstOffer ? (
             <div className="cities__places-container container">
               <section className="cities__places places">
                 <h2 className="visually-hidden">Places</h2>
@@ -86,10 +93,10 @@ export const MainPage = () => {
                 />
               </section>
               <div className="cities__right-section">
-                <OffersMap offers={offers} city={offers[0].city} activeOfferId={activeOfferId} />
+                <OffersMap offers={offers} city={firstOffer.city} activeOfferId={activeOfferId} />
               </div>
             </div>
-          )}
+          ) : <EmptyOffers city={city} />}
         </div>
       </main>
     </div>

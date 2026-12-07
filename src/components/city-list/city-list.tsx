@@ -1,12 +1,12 @@
 import { memo } from 'react';
 
-import type { City } from '@/types/offer';
+import type { CityName } from '@/types/offer';
 import './city-list.css';
 
 interface CityListProps {
-  cities: readonly City['name'][];
-  currentCity: City['name'];
-  onCityChange: (city: City['name']) => void;
+  cities: readonly CityName[];
+  currentCity: CityName;
+  onCityChange: (city: CityName) => void;
 }
 
 const CityListView = ({ cities, currentCity, onCityChange }: CityListProps) => (

@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { StatusCodes } from 'http-status-codes';
 
 import { ApiRoute, AuthorizationStatus, ReviewLength, ReviewRating } from '@/const';
-import { makeTestStore, makeUserState, renderWithProviders } from '@/utils/mock-component';
-import { makeReview } from '@/utils/mocks';
+import { makeOfferPageState, makeTestStore, makeUserState, renderWithProviders } from '@/utils/mock-component';
+import { makeDetailedOffer, makeReview } from '@/utils/mocks';
 import { ReviewForm } from './review-form';
 
 const OFFER_ID = 'paris-studio';
@@ -13,7 +13,7 @@ describe('ReviewForm', () => {
   it('requires a valid length and rating, disables controls while sending and resets on success', async () => {
     const { store, apiMock } = makeTestStore({
       user: makeUserState(AuthorizationStatus.Auth),
-      reviews: { offerId: OFFER_ID, offerRequestId: null, comments: [], submitRequestId: null, submitError: null },
+      ...makeOfferPageState({ offer: makeDetailedOffer({ id: OFFER_ID }), nearbyOffers: [], comments: [] }),
     });
     const review = makeReview({ rating: ReviewRating.Perfect, comment: 'a'.repeat(ReviewLength.Min) });
     let finishRequest: () => void = () => {

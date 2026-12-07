@@ -1,6 +1,6 @@
-import { AuthorizationStatus, RequestStatus } from '@/const';
+import { AuthorizationStatus, ErrorMessage, RequestStatus } from '@/const';
 import { MOCK_USER } from '@/utils/mocks';
-import { requireAuthorization } from './action';
+import { invalidateSession } from './action';
 import { checkAuthAction, loginAction, logoutAction } from './api-actions';
 import { user } from './user';
 
@@ -43,6 +43,8 @@ describe('user reducer', () => {
     expect(user(pending, logoutAction.fulfilled(undefined, REQUEST_ID, undefined))).toMatchObject({
       authorizationStatus: AuthorizationStatus.NoAuth, user: null, logoutStatus: RequestStatus.Success,
     });
-    expect(user(authorized, requireAuthorization(AuthorizationStatus.NoAuth)).user).toBeNull();
+    expect(user(authorized, invalidateSession())).toMatchObject({
+      authorizationStatus: AuthorizationStatus.NoAuth, user: null, sessionError: ErrorMessage.SessionInvalid,
+    });
   });
 });

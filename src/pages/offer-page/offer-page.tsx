@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 
-import { AppRoute, MAX_OFFER_IMAGES_COUNT, NEARBY_OFFERS_COUNT, OfferRequestStatus } from '@/const';
+import { AppRoute, BookmarkVariant, MAX_OFFER_IMAGES_COUNT, NEARBY_OFFERS_COUNT, OfferRequestStatus } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
 import { clearOffer } from '@/store/action';
 import { fetchOfferAction } from '@/store/api-actions';
@@ -15,13 +15,17 @@ import { getRatingWidth } from '@/utils/get-rating-width';
 import { OfferReviews } from './offer-reviews';
 import './offer-page.css';
 
+const SINGULAR_COUNT = 1;
+
 export const OfferPage = () => {
   const { id: offerId } = useParams<'id'>();
   const dispatch = useAppDispatch();
   const offer = useAppSelector(getOffer);
   const allNearbyOffers = useAppSelector(getNearbyOffers);
   const comments = useAppSelector(getOfferComments);
-  const nearbyOffers = useMemo(() => allNearbyOffers?.slice(0, NEARBY_OFFERS_COUNT) ?? [], [allNearbyOffers]);
+  const nearbyOffers = useMemo(() => (
+    allNearbyOffers?.filter(({ id }) => id !== offerId).slice(0, NEARBY_OFFERS_COUNT) ?? []
+  ), [allNearbyOffers, offerId]);
   const mapOffers = useMemo(() => offer ? [...nearbyOffers, offer] : nearbyOffers, [nearbyOffers, offer]);
   const status = useAppSelector(getOfferStatus);
   const requestedOfferId = useAppSelector(getRequestedOfferId);
@@ -109,7 +113,7 @@ export const OfferPage = () => {
                 <h1 className="offer__name">
                   {offer.title}
                 </h1>
-                <BookmarkButton offerId={offer.id} variant="offer" />
+                <BookmarkButton offerId={offer.id} variant={BookmarkVariant.Offer} />
               </div>
               <div className="offer__rating rating">
                 <div className="offer__stars rating__stars">
@@ -124,13 +128,13 @@ export const OfferPage = () => {
               </div>
               <ul className="offer__features">
                 <li className="offer__feature offer__feature--entire">
-                  {offer.type.charAt(0).toUpperCase() + offer.type.slice(1)}
+                  {offer.type}
                 </li>
                 <li className="offer__feature offer__feature--bedrooms">
-                  {offer.bedrooms} {offer.bedrooms === 1 ? 'Bedroom' : 'Bedrooms'}
+                  {offer.bedrooms} {offer.bedrooms === SINGULAR_COUNT ? 'Bedroom' : 'Bedrooms'}
                 </li>
                 <li className="offer__feature offer__feature--adults">
-                  Max {offer.maxAdults} {offer.maxAdults === 1 ? 'adult' : 'adults'}
+                  Max {offer.maxAdults} {offer.maxAdults === SINGULAR_COUNT ? 'adult' : 'adults'}
                 </li>
               </ul>
               <div className="offer__price">
@@ -146,7 +150,7 @@ export const OfferPage = () => {
                   What&apos;s inside
                 </h2>
                 <ul className="offer__inside-list">
-                  {offer.goods.map((good) => (
+                  {Array.from(new Set(offer.goods), (good) => (
                     <li className="offer__inside-item" key={good}>
                       {good}
                     </li>

@@ -1,21 +1,21 @@
 import { useNavigate } from 'react-router-dom';
 
-import { AppRoute, AuthorizationStatus, RequestStatus } from '@/const';
+import { AppRoute, AuthorizationStatus, BookmarkVariant, RequestStatus } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
 import { updateFavoriteAction } from '@/store/api-actions';
 import { getAuthorizationStatus, getFavoritesStatus, getFavoriteUpdateRequestId, getIsFavorite } from '@/store/selectors';
 import type { Offer } from '@/types/offer';
 
-type BookmarkVariant = 'place-card' | 'offer';
+type BookmarkButtonVariant = typeof BookmarkVariant[keyof typeof BookmarkVariant];
 
 interface BookmarkButtonProps {
   offerId: Offer['id'];
-  variant: BookmarkVariant;
+  variant: BookmarkButtonVariant;
 }
 
 const ICON_SIZES = {
-  'place-card': { width: 18, height: 19 },
-  offer: { width: 31, height: 33 },
+  [BookmarkVariant.Card]: { width: 18, height: 19 },
+  [BookmarkVariant.Offer]: { width: 31, height: 33 },
 } as const;
 
 export const BookmarkButton = ({ offerId, variant }: BookmarkButtonProps) => {

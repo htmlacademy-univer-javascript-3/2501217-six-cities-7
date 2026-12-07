@@ -10,7 +10,10 @@ import type { AuthData, UserData } from '@/types/auth';
 import type { Offer, OfferPageData, Review, ReviewData } from '@/types/offer';
 import { isAuthInfo } from '@/utils/is-auth-info';
 import { isDetailedOffer, isOffer, isOfferList, isReview, isReviewList } from '@/utils/validate-offer-data';
-import { getAuthorizationStatus, getCanPostReview, getFavoritesStatus, getFavoriteUpdateRequestId, getOffersStatus } from './selectors';
+import {
+  getAuthorizationStatus, getCanPostReview, getFavoritesStatus, getFavoriteUpdateRequestId,
+  getIsLoginLoading, getIsLogoutLoading, getOffersStatus,
+} from './selectors';
 
 interface ThunkConfig {
   extra: AxiosInstance;
@@ -115,7 +118,7 @@ export const checkAuthAction = createAsyncThunk<UserData, undefined, ThunkConfig
   }
 );
 
-export const loginAction = createAsyncThunk<UserData, AuthData, ThunkConfig>(
+export const loginAction = createAsyncThunk<UserData, AuthData, StoreThunkConfig>(
   'user/login',
   async (authData, { extra: api, rejectWithValue }) => {
     try {
@@ -131,15 +134,21 @@ export const loginAction = createAsyncThunk<UserData, AuthData, ThunkConfig>(
       return user;
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === StatusCodes.BAD_REQUEST) {
-        return rejectWithValue('Please enter a valid email and a password with at least one letter and one number.');
+        return rejectWithValue(ErrorMessage.Credentials);
       }
 
       return rejectWithValue(ErrorMessage.SignIn);
     }
+  },
+  {
+    condition: (_argument, { getState }) => {
+      const state = getState();
+      return getAuthorizationStatus(state) === AuthorizationStatus.NoAuth && !getIsLoginLoading(state) && !getIsLogoutLoading(state);
+    },
   }
 );
 
-export const logoutAction = createAsyncThunk<void, undefined, ThunkConfig>(
+export const logoutAction = createAsyncThunk<void, undefined, StoreThunkConfig>(
   'user/logout',
   async (_argument, { extra: api, rejectWithValue }) => {
     try {
@@ -151,6 +160,12 @@ export const logoutAction = createAsyncThunk<void, undefined, ThunkConfig>(
     }
 
     dropToken();
+  },
+  {
+    condition: (_argument, { getState }) => {
+      const state = getState();
+      return getAuthorizationStatus(state) === AuthorizationStatus.Auth && !getIsLogoutLoading(state);
+    },
   }
 );
 

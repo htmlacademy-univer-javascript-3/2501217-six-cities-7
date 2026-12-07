@@ -7,9 +7,11 @@ import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 
 import { AppRoute, AuthorizationStatus } from '@/const';
+import { fetchOfferAction } from '@/store/api-actions';
 import type { State } from '@/store/store';
 import { reducer } from '@/store/reducer';
 import type { AuthorizationState } from '@/types/auth';
+import type { OfferPageData } from '@/types/offer';
 import { MOCK_USER } from './mocks';
 
 export const makeTestStore = (preloadedState?: Partial<State>) => {
@@ -31,6 +33,15 @@ export const makeUserState = (authorizationStatus: AuthorizationState = Authoriz
   authorizationStatus,
   user: authorizationStatus === AuthorizationStatus.Auth ? MOCK_USER : null,
 });
+
+export const makeOfferPageState = (data: OfferPageData) => {
+  const requestId = 'offer-request';
+  const { id } = data.offer;
+  const pending = reducer(undefined, fetchOfferAction.pending(requestId, id));
+  const { offer, reviews } = reducer(pending, fetchOfferAction.fulfilled(data, requestId, id));
+
+  return { offer, reviews };
+};
 
 interface RenderOptions {
   store?: ReturnType<typeof makeTestStore>['store'];

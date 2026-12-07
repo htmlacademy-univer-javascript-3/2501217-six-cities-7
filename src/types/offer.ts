@@ -4,13 +4,15 @@ export type CityName = typeof CITIES[number];
 export type AccommodationType = typeof OfferType[keyof typeof OfferType];
 export type OfferCardVariant = typeof CardVariant[keyof typeof CardVariant];
 
+export interface Location {
+  latitude: number;
+  longitude: number;
+  zoom: number;
+}
+
 export interface City {
   name: CityName;
-  location: {
-    latitude: number;
-    longitude: number;
-    zoom: number;
-  };
+  location: Location;
 }
 
 export interface OfferSummary {
@@ -19,7 +21,7 @@ export interface OfferSummary {
   type: AccommodationType;
   price: number;
   city: City;
-  location: City['location'];
+  location: Location;
   isFavorite: boolean;
   isPremium: boolean;
   rating: number;

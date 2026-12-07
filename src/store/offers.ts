@@ -1,13 +1,13 @@
 import { createReducer } from '@reduxjs/toolkit';
 
 import { CITIES, RequestStatus } from '@/const';
-import type { City, Offer } from '@/types/offer';
+import type { CityName, Offer } from '@/types/offer';
 import type { RequestState } from '@/types/request-status';
 import { changeCity } from './action';
 import { fetchOffersAction } from './api-actions';
 
 interface OffersState {
-  city: City['name'];
+  city: CityName;
   offers: Offer[];
   offersStatus: RequestState;
   requestId: string | null;

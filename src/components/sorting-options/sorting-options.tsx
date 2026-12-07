@@ -10,6 +10,8 @@ interface SortingOptionsProps {
   onSortingChange: (sorting: Sorting) => void;
 }
 
+const ESCAPE_KEY = 'Escape';
+
 const SortingOptionsView = ({ sorting, onSortingChange }: SortingOptionsProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const sortingRef = useRef<HTMLDivElement>(null);
@@ -21,7 +23,8 @@ const SortingOptionsView = ({ sorting, onSortingChange }: SortingOptionsProps) =
     }
 
     const handleDocumentPointerDown = (evt: PointerEvent) => {
-      if (evt.target instanceof Node && !sortingRef.current?.contains(evt.target)) {
+      const sortingElement = sortingRef.current;
+      if (sortingElement && evt.target instanceof Node && !sortingElement.contains(evt.target)) {
         setIsOpen(false);
       }
     };
@@ -44,7 +47,7 @@ const SortingOptionsView = ({ sorting, onSortingChange }: SortingOptionsProps) =
   };
 
   const handleSortingKeyDown = (evt: KeyboardEvent<HTMLDivElement>) => {
-    if (isOpen && evt.key === 'Escape') {
+    if (isOpen && evt.key === ESCAPE_KEY) {
       toggleRef.current?.focus();
       setIsOpen(false);
     }

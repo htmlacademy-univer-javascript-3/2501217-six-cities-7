@@ -3,22 +3,23 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 
 import { Header } from '@/components/header/header';
-import { Spinner } from '@/components/spinner/spinner';
 import { AppRoute, AuthorizationStatus, CITIES } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
 import { changeCity } from '@/store/action';
 import { loginAction } from '@/store/api-actions';
-import { getAuthError, getAuthorizationStatus, getIsLoginLoading } from '@/store/selectors';
+import { getAuthError, getAuthorizationStatus, getIsLoginLoading, getIsLogoutLoading } from '@/store/selectors';
 import type { AuthData } from '@/types/auth';
 import './login-page.css';
 
-const PASSWORD_PATTERN = '(?=.*[A-Za-z])(?=.*[0-9]).+';
+const PASSWORD_PATTERN = '(?=.*\\p{L})(?=.*\\p{Nd}).+';
 const LOGIN_ERROR_ID = 'login-error';
 
 export const LoginPage = () => {
   const dispatch = useAppDispatch();
   const authorizationStatus = useAppSelector(getAuthorizationStatus);
   const isLoginLoading = useAppSelector(getIsLoginLoading);
+  const isLogoutLoading = useAppSelector(getIsLogoutLoading);
+  const isFormDisabled = isLoginLoading || isLogoutLoading;
   const error = useAppSelector(getAuthError);
   const [formData, setFormData] = useState<AuthData>({ email: '', password: '' });
   const [quickLinkCity] = useState(() => CITIES[Math.floor(Math.random() * CITIES.length)]);
@@ -38,7 +39,7 @@ export const LoginPage = () => {
 
     const email = formData.email.trim();
 
-    if (!isLoginLoading && email && formData.password.trim()) {
+    if (!isFormDisabled && email && formData.password.trim()) {
       dispatch(loginAction({ email, password: formData.password }));
     }
   };
@@ -46,10 +47,6 @@ export const LoginPage = () => {
   const handleCityLinkClick = () => {
     dispatch(changeCity(quickLinkCity));
   };
-
-  if (authorizationStatus === AuthorizationStatus.Unknown) {
-    return <Spinner message="Checking authorization..." />;
-  }
 
   if (authorizationStatus === AuthorizationStatus.Auth) {
     return <Navigate to={AppRoute.Main} replace />;
@@ -62,7 +59,7 @@ export const LoginPage = () => {
         <div className="page__login-container container">
           <section className="login">
             <h1 className="login__title">Sign in</h1>
-            <form className="login__form form" onSubmit={handleFormSubmit} aria-busy={isLoginLoading} aria-describedby={error ? LOGIN_ERROR_ID : undefined}>
+            <form className="login__form form" onSubmit={handleFormSubmit} aria-busy={isFormDisabled} aria-describedby={error ? LOGIN_ERROR_ID : undefined}>
               {error && <p id={LOGIN_ERROR_ID} role="alert">{error}</p>}
               <div className="login__input-wrapper form__input-wrapper">
                 <label className="visually-hidden" htmlFor="email">E-mail</label>
@@ -75,7 +72,7 @@ export const LoginPage = () => {
                   autoComplete="username"
                   value={formData.email}
                   onChange={handleEmailChange}
-                  disabled={isLoginLoading}
+                  disabled={isFormDisabled}
                   required
                 />
               </div>
@@ -92,11 +89,11 @@ export const LoginPage = () => {
                   title="Use at least one letter and one number."
                   value={formData.password}
                   onChange={handlePasswordChange}
-                  disabled={isLoginLoading}
+                  disabled={isFormDisabled}
                   required
                 />
               </div>
-              <button className="login__submit form__submit button" type="submit" disabled={isLoginLoading}>
+              <button className="login__submit form__submit button" type="submit" disabled={isFormDisabled}>
                 {isLoginLoading ? 'Signing in...' : 'Sign in'}
               </button>
             </form>

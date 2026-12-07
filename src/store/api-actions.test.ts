@@ -2,8 +2,9 @@ import { StatusCodes } from 'http-status-codes';
 
 import { ApiRoute, AuthorizationStatus, FavoriteStatus, RequestStatus } from '@/const';
 import { dropToken, saveToken } from '@/services/token';
-import { makeTestStore, makeUserState } from '@/utils/mock-component';
+import { makeOfferPageState, makeTestStore, makeUserState } from '@/utils/mock-component';
 import { makeDetailedOffer, makeOffer, makeReview, MOCK_AUTH, MOCK_USER } from '@/utils/mocks';
+import { invalidateSession } from './action';
 import {
   checkAuthAction, fetchFavoritesAction, fetchOfferAction, fetchOffersAction, loginAction, logoutAction,
   postReviewAction, updateFavoriteAction,
@@ -34,7 +35,7 @@ describe('offers requests', () => {
     const comments = [makeReview()];
     const offerPath = `${ApiRoute.Offers}/${offer.id}`;
     apiMock.onGet(offerPath).reply(StatusCodes.OK, offer);
-    apiMock.onGet(`${offerPath}/nearby`).reply(StatusCodes.OK, nearbyOffers);
+    apiMock.onGet(`${offerPath}/${ApiRoute.Nearby}`).reply(StatusCodes.OK, nearbyOffers);
     apiMock.onGet(`${ApiRoute.Comments}/${offer.id}`).reply(StatusCodes.OK, comments);
 
     await expect(store.dispatch(fetchOfferAction(offer.id)).unwrap()).resolves.toEqual({ offer, nearbyOffers, comments });
@@ -55,7 +56,7 @@ describe('offers requests', () => {
     const comments = [makeReview()];
     const offerPath = `${ApiRoute.Offers}/${offer.id}`;
     apiMock.onGet(offerPath).reply(StatusCodes.OK, offer);
-    apiMock.onGet(`${offerPath}/nearby`).networkError();
+    apiMock.onGet(`${offerPath}/${ApiRoute.Nearby}`).networkError();
     apiMock.onGet(`${ApiRoute.Comments}/${offer.id}`).reply(StatusCodes.OK, comments);
 
     await expect(store.dispatch(fetchOfferAction(offer.id)).unwrap()).resolves.toEqual({
@@ -92,13 +93,13 @@ describe('session requests', () => {
   });
 
   it('sends credentials, saves the token on success and reports invalid credentials', async () => {
-    const { store, apiMock } = makeTestStore();
-    apiMock.onPost(ApiRoute.Login, CREDENTIALS).replyOnce(StatusCodes.OK, MOCK_AUTH)
-      .onPost(ApiRoute.Login, CREDENTIALS).reply(StatusCodes.BAD_REQUEST);
+    const { store, apiMock } = makeTestStore({ user: makeUserState() });
+    apiMock.onPost(ApiRoute.Login, CREDENTIALS).replyOnce(StatusCodes.BAD_REQUEST)
+      .onPost(ApiRoute.Login, CREDENTIALS).reply(StatusCodes.OK, MOCK_AUTH);
 
+    await expect(store.dispatch(loginAction(CREDENTIALS)).unwrap()).rejects.toMatch(/valid email/);
     await expect(store.dispatch(loginAction(CREDENTIALS)).unwrap()).resolves.toMatchObject({ email: CREDENTIALS.email });
     expect(saveToken).toHaveBeenCalledWith(MOCK_AUTH.token);
-    await expect(store.dispatch(loginAction(CREDENTIALS)).unwrap()).rejects.toMatch(/valid email/);
     expect(saveToken).toHaveBeenCalledTimes(1);
   });
 
@@ -111,6 +112,20 @@ describe('session requests', () => {
     expect(dropToken).not.toHaveBeenCalled();
     await expect(store.dispatch(logoutAction()).unwrap()).resolves.toBeUndefined();
     expect(dropToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for logout before starting another session after the token is rejected', async () => {
+    const { store, apiMock } = makeTestStore({ user: makeUserState(AuthorizationStatus.Auth) });
+    apiMock.onDelete(ApiRoute.Logout).reply(StatusCodes.NO_CONTENT);
+    apiMock.onPost(ApiRoute.Login, CREDENTIALS).reply(StatusCodes.OK, MOCK_AUTH);
+
+    const logoutRequest = store.dispatch(logoutAction());
+    store.dispatch(invalidateSession());
+
+    await expect(store.dispatch(loginAction(CREDENTIALS)).unwrap()).rejects.toMatchObject({ name: 'ConditionError' });
+    expect(apiMock.history.post).toHaveLength(0);
+    await logoutRequest;
+    await expect(store.dispatch(loginAction(CREDENTIALS)).unwrap()).resolves.toEqual(MOCK_USER);
   });
 });
 
@@ -151,10 +166,11 @@ describe('favorites and reviews requests', () => {
   });
 
   it('sends a review without the offer ID in its body and reports errors', async () => {
-    const { id } = makeOffer();
+    const offer = makeDetailedOffer();
+    const { id } = offer;
     const { store, apiMock } = makeTestStore({
       user: makeUserState(AuthorizationStatus.Auth),
-      reviews: { offerId: id, comments: [], offerRequestId: null, submitRequestId: null, submitError: null },
+      ...makeOfferPageState({ offer, nearbyOffers: [], comments: [] }),
     });
     const review = makeReview();
     const data = { rating: review.rating, comment: review.comment };

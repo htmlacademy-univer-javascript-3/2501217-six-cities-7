@@ -1,6 +1,6 @@
 import { expect, test } from '@/utils/browser-test';
 
-import { MAX_OFFER_IMAGES_COUNT, NEARBY_OFFERS_COUNT } from '@/const';
+import { ApiRoute, MAX_OFFER_IMAGES_COUNT, NEARBY_OFFERS_COUNT } from '@/const';
 import { BROWSER_NEIGHBORS, BROWSER_OFFER, mockBrowserApi } from '@/utils/browser-mocks';
 import { makeReview } from '@/utils/mocks';
 
@@ -9,7 +9,7 @@ const REVIEW_TEXT = 'The apartment was comfortable and very close to the city ce
 const NEXT_REVIEW_TEXT = 'The host was helpful and gave us excellent local recommendations.';
 
 test('renders offer details, limits the gallery and nearby listings, and hides the review form for guests', async ({ page }) => {
-  await mockBrowserApi(page);
+  const calls = await mockBrowserApi(page);
   await page.goto(OFFER_PATH);
 
   const offer = page.locator('.offer');
@@ -28,6 +28,27 @@ test('renders offer details, limits the gallery and nearby listings, and hides t
   await expect(page.getByRole('article').getByRole('heading')).toHaveText(
     BROWSER_NEIGHBORS.slice(0, NEARBY_OFFERS_COUNT).map(({ title }) => title)
   );
+  expect(calls).not.toContain(`GET ${ApiRoute.Offers}`);
+});
+
+test('keeps all gallery photos inside the gallery on tablet and mobile', async ({ page }) => {
+  await mockBrowserApi(page);
+  await page.goto(OFFER_PATH);
+
+  const gallery = page.locator('.offer__gallery');
+  await expect(gallery.locator('img')).toHaveCount(MAX_OFFER_IMAGES_COUNT);
+
+  for (const width of [820, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const arePhotosWithinGallery = await gallery.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return Array.from(element.children).every((photo) => {
+        const photoBounds = photo.getBoundingClientRect();
+        return photoBounds.height > 0 && photoBounds.bottom <= bounds.bottom;
+      });
+    });
+    expect(arePhotosWithinGallery).toBe(true);
+  }
 });
 
 test('locks the form during submission, preserves input on failure and resets after success', async ({ page }) => {

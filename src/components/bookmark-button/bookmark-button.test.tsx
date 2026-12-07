@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { StatusCodes } from 'http-status-codes';
 import { Route, Routes } from 'react-router-dom';
 
-import { ApiRoute, AppRoute, AuthorizationStatus, FavoriteStatus } from '@/const';
+import { ApiRoute, AppRoute, AuthorizationStatus, BookmarkVariant, FavoriteStatus } from '@/const';
 import { fetchFavoritesAction } from '@/store/api-actions';
 import { makeTestStore, makeUserState, renderWithProviders } from '@/utils/mock-component';
 import { makeOffer } from '@/utils/mocks';
@@ -13,7 +13,7 @@ describe('BookmarkButton', () => {
   it('routes a guest to login when the bookmark is clicked', async () => {
     renderWithProviders(
       <Routes>
-        <Route path={AppRoute.Main} element={<BookmarkButton offerId="sample" variant="offer" />} />
+        <Route path={AppRoute.Main} element={<BookmarkButton offerId="sample" variant={BookmarkVariant.Offer} />} />
         <Route path={AppRoute.Login} element={<h1>Login screen</h1>} />
       </Routes>
     );
@@ -30,7 +30,7 @@ describe('BookmarkButton', () => {
     apiMock.onPost(`${ApiRoute.Favorite}/${offer.id}/${FavoriteStatus.Remove}`).reply(StatusCodes.OK, offer);
     await store.dispatch(fetchFavoritesAction());
 
-    renderWithProviders(<BookmarkButton offerId={offer.id} variant="place-card" />, { store });
+    renderWithProviders(<BookmarkButton offerId={offer.id} variant={BookmarkVariant.Card} />, { store });
 
     await userEvent.click(screen.getByRole('button', { name: 'Add to bookmarks' }));
     const saved = await screen.findByRole('button', { name: 'Remove from bookmarks' });

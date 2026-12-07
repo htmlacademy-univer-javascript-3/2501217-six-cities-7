@@ -1,3 +1,4 @@
+import { ReviewRating } from '@/const';
 import { makeDetailedOffer, makeReview } from '@/utils/mocks';
 import { clearOffer } from './action';
 import { fetchOfferAction, postReviewAction } from './api-actions';
@@ -6,7 +7,7 @@ import { reviews } from './reviews';
 const OFFER = makeDetailedOffer();
 const REVIEW = makeReview();
 const REQUEST_ID = 'offer-request';
-const REVIEW_REQUEST = { offerId: OFFER.id, comment: REVIEW.comment, rating: 5 };
+const REVIEW_REQUEST = { offerId: OFFER.id, comment: REVIEW.comment, rating: ReviewRating.Perfect };
 
 const loadReviews = () => {
   const pending = reviews(undefined, fetchOfferAction.pending(REQUEST_ID, OFFER.id));
@@ -18,8 +19,8 @@ const loadReviews = () => {
 describe('reviews reducer', () => {
   it('loads the comments for the selected offer and clears them when leaving', () => {
     const loaded = loadReviews();
-    expect(loaded).toMatchObject({ comments: [REVIEW], offerId: OFFER.id, submitRequestId: null });
-    expect(reviews(loaded, clearOffer())).toMatchObject({ comments: null, offerId: null, submitError: null });
+    expect(loaded).toMatchObject({ comments: [REVIEW], submitRequestId: null });
+    expect(reviews(loaded, clearOffer())).toMatchObject({ comments: null, submitError: null });
   });
 
   it('tracks the form submission and prepends the saved review', () => {

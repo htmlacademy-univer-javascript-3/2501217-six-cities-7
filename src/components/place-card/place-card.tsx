@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { generatePath, Link } from 'react-router-dom';
 
 import { BookmarkButton } from '@/components/bookmark-button/bookmark-button';
-import { AppRoute, CardVariant, ReviewRating } from '@/const';
+import { AppRoute, BookmarkVariant, CardVariant, ReviewRating } from '@/const';
 import type { Offer, OfferCardVariant } from '@/types/offer';
 import { getRatingWidth } from '@/utils/get-rating-width';
 
@@ -50,7 +50,7 @@ const PlaceCardView = ({ offer, variant = CardVariant.City, onActiveOfferChange 
               /&nbsp;night
             </span>
           </div>
-          <BookmarkButton offerId={id} variant="place-card" />
+          <BookmarkButton offerId={id} variant={BookmarkVariant.Card} />
         </div>
         <div className="place-card__rating rating">
           <div className="place-card__stars rating__stars">

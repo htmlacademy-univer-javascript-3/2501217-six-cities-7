@@ -1,9 +1,9 @@
 import { createReducer } from '@reduxjs/toolkit';
 
-import { AuthorizationStatus, ErrorMessage, RequestStatus } from '@/const';
+import { ErrorMessage, RequestStatus } from '@/const';
 import type { Offer } from '@/types/offer';
 import type { RequestState } from '@/types/request-status';
-import { requireAuthorization } from './action';
+import { invalidateSession } from './action';
 import { checkAuthAction, fetchFavoritesAction, loginAction, logoutAction, updateFavoriteAction } from './api-actions';
 
 interface FavoritesState {
@@ -40,7 +40,7 @@ const applyFavoriteUpdate = (items: Offer[], offer: Offer) => {
 
 export const favorites = createReducer(INITIAL_STATE, (builder) => {
   builder
-    .addCase(requireAuthorization, (state, action) => action.payload === AuthorizationStatus.Auth ? state : INITIAL_STATE)
+    .addCase(invalidateSession, () => INITIAL_STATE)
     .addCase(checkAuthAction.rejected, () => INITIAL_STATE)
     .addCase(loginAction.fulfilled, () => INITIAL_STATE)
     .addCase(logoutAction.fulfilled, () => INITIAL_STATE)
@@ -83,7 +83,6 @@ export const favorites = createReducer(INITIAL_STATE, (builder) => {
       delete state.pendingById[offerId];
       applyFavoriteUpdate(state.items, action.payload);
       if (state.requestId) {
-        // Preserve updates confirmed after the list request was sent.
         state.changesDuringLoad[offerId] = action.payload;
       }
     })

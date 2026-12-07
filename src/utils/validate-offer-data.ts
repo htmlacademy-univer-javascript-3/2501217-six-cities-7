@@ -1,5 +1,5 @@
 import { CITIES, OfferType } from '@/const';
-import type { City, DetailedOffer, Host, Offer, OfferSummary, Review } from '@/types/offer';
+import type { City, DetailedOffer, Host, Location, Offer, OfferSummary, Review } from '@/types/offer';
 
 const CITY_NAMES = new Set<string>(CITIES);
 const OFFER_TYPES = new Set<string>(Object.values(OfferType));
@@ -12,7 +12,7 @@ const isFiniteNumber = (value: unknown): value is number => (
   typeof value === 'number' && Number.isFinite(value)
 );
 
-const isLocation = (value: unknown): value is City['location'] => (
+const isLocation = (value: unknown): value is Location => (
   isRecord(value) && isFiniteNumber(value.latitude) && isFiniteNumber(value.longitude) && isFiniteNumber(value.zoom)
 );
 

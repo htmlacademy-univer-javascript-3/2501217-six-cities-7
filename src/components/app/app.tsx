@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { AppRoute, AuthorizationStatus } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
-import { checkAuthAction, fetchFavoritesAction, fetchOffersAction } from '@/store/api-actions';
+import { checkAuthAction, fetchFavoritesAction } from '@/store/api-actions';
 import { getAuthorizationStatus } from '@/store/selectors';
 import { FavoritesPage } from '@/pages/favorites-page/favorites-page';
 import { LoginPage } from '@/pages/login-page/login-page';
@@ -29,12 +29,6 @@ export const App = () => {
   }, [dispatch]);
 
   useEffect(() => {
-    if (isAuthorizationChecked) {
-      dispatch(fetchOffersAction());
-    }
-  }, [dispatch, isAuthorizationChecked]);
-
-  useEffect(() => {
     if (isAuthorized) {
       dispatch(fetchFavoritesAction());
     }
@@ -58,7 +52,7 @@ export const App = () => {
       />
       <Route path={AppRoute.Offer} element={<OfferPage />} />
       <Route path={AppRoute.NotFound} element={<NotFoundPage />} />
-      <Route path="*" element={<Navigate to={AppRoute.NotFound} replace />} />
+      <Route path={AppRoute.Unknown} element={<Navigate to={AppRoute.NotFound} replace />} />
     </Routes>
   );
 };

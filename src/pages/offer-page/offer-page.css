@@ -1,5 +1,24 @@
 .offer__gallery {
   max-width: 100%;
+  max-height: none;
+  gap: 2px;
+}
+
+.offer__image-wrapper {
+  flex: 0 0 calc((100% - 4px) / 3);
+  height: auto;
+  aspect-ratio: 13 / 10;
+  margin: 0;
+}
+
+.offer__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.offer__feature--entire {
+  text-transform: capitalize;
 }
 
 .offer__map {
@@ -7,24 +26,13 @@
 }
 
 @media (max-width: 767px) {
-  .offer__gallery {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2px;
-    max-height: none;
+  .offer__gallery::before,
+  .offer__gallery::after {
+    display: none;
   }
 
   .offer__image-wrapper {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 13 / 10;
-    margin: 0;
-  }
-
-  .offer__image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    flex-basis: calc((100% - 2px) / 2);
   }
 
   .offer__features {
