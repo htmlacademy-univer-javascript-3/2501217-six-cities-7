@@ -79,7 +79,7 @@ export const MainPage = () => {
           </section>
         </div>
         <div className="cities">
-          {firstOffer ? (
+          {isEmpty ? <EmptyOffers city={city} /> : (
             <div className="cities__places-container container">
               <section className="cities__places places">
                 <h2 className="visually-hidden">Places</h2>
@@ -95,7 +95,7 @@ export const MainPage = () => {
                 <OffersMap offers={offers} city={firstOffer.city} activeOfferId={activeOfferId} />
               </div>
             </div>
-          ) : <EmptyOffers city={city} />}
+          )}
         </div>
       </main>
     </div>

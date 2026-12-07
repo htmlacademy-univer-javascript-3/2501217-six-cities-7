@@ -33,9 +33,9 @@ describe('BookmarkButton', () => {
     renderWithProviders(<BookmarkButton offerId={offer.id} variant={BookmarkVariant.Card} />, { store });
 
     await userEvent.click(screen.getByRole('button', { name: 'Add to bookmarks' }));
-    const saved = await screen.findByRole('button', { name: 'Remove from bookmarks' });
-    expect(saved).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(saved);
+    const savedBookmarkButton = await screen.findByRole('button', { name: 'Remove from bookmarks' });
+    expect(savedBookmarkButton).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(savedBookmarkButton);
     expect(await screen.findByRole('button', { name: 'Add to bookmarks' })).toHaveAttribute('aria-pressed', 'false');
   });
 });

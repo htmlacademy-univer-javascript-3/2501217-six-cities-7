@@ -37,8 +37,8 @@ export const makeUserState = (authorizationStatus: AuthorizationState = Authoriz
 export const makeOfferPageState = (data: OfferPageData) => {
   const requestId = 'offer-request';
   const { id } = data.offer;
-  const pending = reducer(undefined, fetchOfferAction.pending(requestId, id));
-  const { offer, reviews } = reducer(pending, fetchOfferAction.fulfilled(data, requestId, id));
+  const pendingState = reducer(undefined, fetchOfferAction.pending(requestId, id));
+  const { offer, reviews } = reducer(pendingState, fetchOfferAction.fulfilled(data, requestId, id));
 
   return { offer, reviews };
 };

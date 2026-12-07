@@ -18,20 +18,20 @@ describe('offers reducer', () => {
 
   it('changes the selected city and stores the fetched offers', () => {
     const city = CITIES[1];
-    const pending = offers(offers(undefined, changeCity(city)), fetchOffersAction.pending(REQUEST_ID, undefined));
-    const received = [makeOffer()];
+    const pendingState = offers(offers(undefined, changeCity(city)), fetchOffersAction.pending(REQUEST_ID, undefined));
+    const receivedOffers = [makeOffer()];
 
-    expect(pending.offersStatus).toBe(RequestStatus.Loading);
-    expect(offers(pending, fetchOffersAction.fulfilled(received, REQUEST_ID, undefined))).toEqual({
-      city, offers: received, offersStatus: RequestStatus.Success, requestId: null,
+    expect(pendingState.offersStatus).toBe(RequestStatus.Loading);
+    expect(offers(pendingState, fetchOffersAction.fulfilled(receivedOffers, REQUEST_ID, undefined))).toEqual({
+      city, offers: receivedOffers, offersStatus: RequestStatus.Success, requestId: null,
     });
   });
 
   it('ignores a stale response and records failure of the current request', () => {
-    const pending = offers(undefined, fetchOffersAction.pending(REQUEST_ID, undefined));
+    const pendingState = offers(undefined, fetchOffersAction.pending(REQUEST_ID, undefined));
 
-    expect(offers(pending, fetchOffersAction.fulfilled([makeOffer()], 'stale', undefined))).toBe(pending);
-    expect(offers(pending, fetchOffersAction.rejected(new Error('Offline'), REQUEST_ID, undefined))).toMatchObject({
+    expect(offers(pendingState, fetchOffersAction.fulfilled([makeOffer()], 'stale', undefined))).toBe(pendingState);
+    expect(offers(pendingState, fetchOffersAction.rejected(new Error('Offline'), REQUEST_ID, undefined))).toMatchObject({
       offersStatus: RequestStatus.Error, requestId: null,
     });
   });

@@ -10,12 +10,12 @@ const REQUEST_ID = 'favorites-request';
 describe('favorites reducer', () => {
   it('loads the list and clears it when the session ends', () => {
     const savedOffer = makeOffer({ isFavorite: true });
-    const pending = favorites(undefined, fetchFavoritesAction.pending(REQUEST_ID, undefined));
-    const loaded = favorites(pending, fetchFavoritesAction.fulfilled([savedOffer], REQUEST_ID, undefined));
+    const pendingState = favorites(undefined, fetchFavoritesAction.pending(REQUEST_ID, undefined));
+    const loadedState = favorites(pendingState, fetchFavoritesAction.fulfilled([savedOffer], REQUEST_ID, undefined));
 
-    expect(pending.status).toBe(RequestStatus.Loading);
-    expect(loaded).toMatchObject({ status: RequestStatus.Success, items: [savedOffer], requestId: null });
-    expect(favorites(loaded, invalidateSession())).toMatchObject({
+    expect(pendingState.status).toBe(RequestStatus.Loading);
+    expect(loadedState).toMatchObject({ status: RequestStatus.Success, items: [savedOffer], requestId: null });
+    expect(favorites(loadedState, invalidateSession())).toMatchObject({
       status: RequestStatus.Idle, items: [],
     });
   });
@@ -23,32 +23,32 @@ describe('favorites reducer', () => {
   it('keeps a confirmed bookmark change when a concurrent list request returns old data', () => {
     const savedOffer = makeOffer({ isFavorite: true });
     const remove = { offerId: savedOffer.id, isFavorite: false };
-    const pending = favorites(undefined, fetchFavoritesAction.pending(REQUEST_ID, undefined));
-    const updating = favorites(pending, updateFavoriteAction.pending('remove', remove));
-    const updated = favorites(updating, updateFavoriteAction.fulfilled({ ...savedOffer, isFavorite: false }, 'remove', remove));
+    const pendingState = favorites(undefined, fetchFavoritesAction.pending(REQUEST_ID, undefined));
+    const updatingState = favorites(pendingState, updateFavoriteAction.pending('remove', remove));
+    const updatedState = favorites(updatingState, updateFavoriteAction.fulfilled({ ...savedOffer, isFavorite: false }, 'remove', remove));
 
-    expect(updating.pendingById[savedOffer.id]).toBe('remove');
-    expect(updated.pendingById[savedOffer.id]).toBeUndefined();
-    expect(favorites(updated, fetchFavoritesAction.fulfilled([savedOffer], REQUEST_ID, undefined)).items).toEqual([]);
+    expect(updatingState.pendingById[savedOffer.id]).toBe('remove');
+    expect(updatedState.pendingById[savedOffer.id]).toBeUndefined();
+    expect(favorites(updatedState, fetchFavoritesAction.fulfilled([savedOffer], REQUEST_ID, undefined)).items).toEqual([]);
   });
 
   it('adds a confirmed bookmark and reports an error on a rejected update', () => {
     const savedOffer = makeOffer({ isFavorite: true });
     const add = { offerId: savedOffer.id, isFavorite: true };
-    const pending = favorites(undefined, updateFavoriteAction.pending(REQUEST_ID, add));
+    const pendingState = favorites(undefined, updateFavoriteAction.pending(REQUEST_ID, add));
 
-    expect(favorites(pending, updateFavoriteAction.fulfilled(savedOffer, REQUEST_ID, add)).items).toEqual([
+    expect(favorites(pendingState, updateFavoriteAction.fulfilled(savedOffer, REQUEST_ID, add)).items).toEqual([
       separateFavoriteStatus(savedOffer).offer,
     ]);
-    expect(favorites(pending, updateFavoriteAction.rejected(null, REQUEST_ID, add, 'Offline'))).toMatchObject({
+    expect(favorites(pendingState, updateFavoriteAction.rejected(null, REQUEST_ID, add, 'Offline'))).toMatchObject({
       updateError: { ...add, message: 'Offline' }, pendingById: {}, items: [],
     });
   });
 
   it('ignores stale requests and exits loading when the active request fails', () => {
-    const pending = favorites(undefined, fetchFavoritesAction.pending(REQUEST_ID, undefined));
-    expect(favorites(pending, fetchFavoritesAction.rejected(new Error('Offline'), 'stale', undefined))).toBe(pending);
-    expect(favorites(pending, fetchFavoritesAction.rejected(new Error('Offline'), REQUEST_ID, undefined))).toMatchObject({
+    const pendingState = favorites(undefined, fetchFavoritesAction.pending(REQUEST_ID, undefined));
+    expect(favorites(pendingState, fetchFavoritesAction.rejected(new Error('Offline'), 'stale', undefined))).toBe(pendingState);
+    expect(favorites(pendingState, fetchFavoritesAction.rejected(new Error('Offline'), REQUEST_ID, undefined))).toMatchObject({
       status: RequestStatus.Error, requestId: null,
     });
   });

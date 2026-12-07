@@ -5,7 +5,7 @@ import { StatusCodes } from 'http-status-codes';
 
 import { ApiRoute, AuthorizationStatus, ErrorMessage, FavoriteStatus, RequestStatus } from '@/const';
 import { dropToken, saveToken } from '@/services/token';
-import type { State } from '@/store/store';
+import type { AppDispatch, State } from '@/store/store';
 import type { AuthData, UserData } from '@/types/auth';
 import type { Offer, OfferPageData, OfferResponse, Review, ReviewData } from '@/types/offer';
 import { isAuthInfo } from '@/utils/is-auth-info';
@@ -13,7 +13,7 @@ import { separateFavoriteStatus } from '@/utils/separate-favorite-status';
 import { isDetailedOffer, isOffer, isOfferList, isReview, isReviewList } from '@/utils/validate-offer-data';
 import {
   getAuthorizationStatus, getCanPostReview, getFavoritesStatus, getFavoriteUpdateRequestId,
-  getIsLoginLoading, getIsLogoutLoading, getOffersStatus,
+  getIsFavorite, getIsLoginLoading, getIsLogoutLoading, getOffersStatus,
 } from './selectors';
 
 interface ThunkConfig {
@@ -80,6 +80,11 @@ export const updateFavoriteAction = createAsyncThunk<OfferResponse, FavoriteUpda
     },
   }
 );
+
+export const toggleFavoriteAction = (offerId: Offer['id']) => (dispatch: AppDispatch, getState: () => State) => {
+  const isFavorite = getIsFavorite(getState(), offerId);
+  return dispatch(updateFavoriteAction({ offerId, isFavorite: !isFavorite }));
+};
 
 export const fetchOffersAction = createAsyncThunk<Offer[], undefined, StoreThunkConfig>(
   'offers/fetchOffers',

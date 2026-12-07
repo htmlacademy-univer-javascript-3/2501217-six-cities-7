@@ -8,14 +8,14 @@ it('updates offer and review state together without changing independent slices'
   const offer = makeDetailedOffer();
   const comments = [makeReview()];
   const requestId = 'offer-request';
-  const pending = reducer(undefined, fetchOfferAction.pending(requestId, offer.id));
-  const loaded = reducer(pending, fetchOfferAction.fulfilled({ offer, comments, nearbyOffers: [] }, requestId, offer.id));
-  const cleared = reducer(loaded, clearOffer());
+  const pendingState = reducer(undefined, fetchOfferAction.pending(requestId, offer.id));
+  const loadedState = reducer(pendingState, fetchOfferAction.fulfilled({ offer, comments, nearbyOffers: [] }, requestId, offer.id));
+  const cleared = reducer(loadedState, clearOffer());
 
-  expect(loaded.offer.status).toBe(OfferRequestStatus.Success);
-  expect(loaded.reviews.comments).toEqual(comments);
+  expect(loadedState.offer.status).toBe(OfferRequestStatus.Success);
+  expect(loadedState.reviews.comments).toEqual(comments);
   expect(cleared.offer.status).toBe(OfferRequestStatus.Idle);
   expect(cleared.reviews).toMatchObject({ comments: [], hasLoadError: false, submitRequestId: null });
-  expect(cleared.offers).toBe(pending.offers);
-  expect(cleared.user).toBe(pending.user);
+  expect(cleared.offers).toBe(pendingState.offers);
+  expect(cleared.user).toBe(pendingState.user);
 });

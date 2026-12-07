@@ -8,7 +8,7 @@ import { separateFavoriteStatus } from '@/utils/separate-favorite-status';
 import { invalidateSession } from './action';
 import {
   checkAuthAction, fetchFavoritesAction, fetchOfferAction, fetchOffersAction, loginAction, logoutAction,
-  postReviewAction, updateFavoriteAction,
+  postReviewAction, toggleFavoriteAction, updateFavoriteAction,
 } from './api-actions';
 import { getFavoriteUpdateError, getIsFavorite } from './selectors';
 
@@ -154,15 +154,15 @@ describe('favorites and reviews requests', () => {
   });
 
   it.each([[true, FavoriteStatus.Add], [false, FavoriteStatus.Remove]])(
-    'updates the bookmark to %s using the corresponding API status',
+    'toggles the bookmark to %s based on its current status in the store',
     async (isFavorite, status) => {
       const { store, apiMock } = makeTestStore({ user: makeUserState(AuthorizationStatus.Auth) });
       const offer = makeOffer({ isFavorite });
-      apiMock.onGet(ApiRoute.Favorite).reply(StatusCodes.OK, []);
+      apiMock.onGet(ApiRoute.Favorite).reply(StatusCodes.OK, isFavorite ? [] : [{ ...offer, isFavorite: true }]);
       await store.dispatch(fetchFavoritesAction());
       apiMock.onPost(`${ApiRoute.Favorite}/${offer.id}/${status}`).reply(StatusCodes.OK, offer);
 
-      await expect(store.dispatch(updateFavoriteAction({ offerId: offer.id, isFavorite })).unwrap()).resolves.toEqual(offer);
+      await expect(store.dispatch(toggleFavoriteAction(offer.id)).unwrap()).resolves.toEqual(offer);
     }
   );
 

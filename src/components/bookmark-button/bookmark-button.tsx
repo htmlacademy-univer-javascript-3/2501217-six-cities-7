@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { AppRoute, AuthorizationStatus, BookmarkVariant, RequestStatus } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
-import { updateFavoriteAction } from '@/store/api-actions';
+import { toggleFavoriteAction } from '@/store/api-actions';
 import { getAuthorizationStatus, getFavoritesStatus, getFavoriteUpdateRequestId, getIsFavorite } from '@/store/selectors';
 import type { Offer } from '@/types/offer';
 
@@ -33,7 +33,7 @@ export const BookmarkButton = ({ offerId, variant }: BookmarkButtonProps) => {
       return;
     }
 
-    dispatch(updateFavoriteAction({ offerId, isFavorite: !isFavorite }));
+    dispatch(toggleFavoriteAction(offerId));
   };
 
   return (
