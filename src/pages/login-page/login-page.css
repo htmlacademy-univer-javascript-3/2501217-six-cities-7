@@ -1,0 +1,24 @@
+.page--login {
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  .page--login {
+    min-height: 100vh;
+    height: auto;
+    background-image: none;
+  }
+
+  .page__login-container {
+    flex-direction: column;
+  }
+
+  .login {
+    width: 100%;
+    padding: 48px 0 0;
+  }
+
+  .locations--login {
+    padding: 48px 0 24px;
+  }
+}

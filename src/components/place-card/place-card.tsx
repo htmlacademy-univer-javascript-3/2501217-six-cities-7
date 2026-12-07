@@ -1,28 +1,33 @@
 import { memo } from 'react';
-import { Link } from 'react-router-dom';
+import { generatePath, Link } from 'react-router-dom';
 
 import { BookmarkButton } from '@/components/bookmark-button/bookmark-button';
-import { AppRoute, RATING_PERCENTAGE_SCALE, REVIEW_RATING_RANGE } from '@/const';
-import type { Offer } from '@/types/offer';
+import { AppRoute, CardVariant, ReviewRating } from '@/const';
+import type { Offer, OfferCardVariant } from '@/types/offer';
+import { getRatingWidth } from '@/utils/get-rating-width';
 
 interface PlaceCardProps {
   offer: Offer;
-  className?: string;
-  imageWrapperClassName?: string;
+  variant?: OfferCardVariant;
   onActiveOfferChange?: (offerId: Offer['id'] | null) => void;
 }
 
-const PlaceCardView = ({ offer, className = '', imageWrapperClassName, onActiveOfferChange }: PlaceCardProps) => {
+const IMAGE_SIZES = {
+  Regular: { width: 260, height: 200 },
+  Favorite: { width: 150, height: 110 },
+} as const;
+
+const PlaceCardView = ({ offer, variant = CardVariant.City, onActiveOfferChange }: PlaceCardProps) => {
   const { id, previewImage, price, title, type, isPremium, rating } = offer;
-  const cardClassName = `${className}place-card`.trim();
-  const resolvedImageWrapperClassName = imageWrapperClassName
-    ?? (className.includes('favorites__card') ? 'favorites__image-wrapper' : 'cities__image-wrapper');
+  const isFavoriteCard = variant === CardVariant.Favorite;
+  const { width, height } = isFavoriteCard ? IMAGE_SIZES.Favorite : IMAGE_SIZES.Regular;
+  const offerPath = generatePath(AppRoute.Offer, { id: encodeURIComponent(id) });
 
   const handleCardMouseEnter = () => onActiveOfferChange?.(id);
   const handleCardMouseLeave = () => onActiveOfferChange?.(null);
 
   return (
-    <article className={cardClassName} onMouseEnter={handleCardMouseEnter} onMouseLeave={handleCardMouseLeave}>
+    <article className={`${variant}__card place-card`} onMouseEnter={handleCardMouseEnter} onMouseLeave={handleCardMouseLeave}>
       {isPremium && (
         <div className="place-card__mark">
           <span>
@@ -30,12 +35,12 @@ const PlaceCardView = ({ offer, className = '', imageWrapperClassName, onActiveO
           </span>
         </div>
       )}
-      <div className={`${resolvedImageWrapperClassName} place-card__image-wrapper`}>
-        <Link to={AppRoute.Offer.replace(':id', id)}>
-          <img className="place-card__image" src={previewImage} width="260" height="200" alt={title} />
+      <div className={`${variant}__image-wrapper place-card__image-wrapper`}>
+        <Link to={offerPath}>
+          <img className="place-card__image" src={previewImage} width={width} height={height} alt={title} loading="lazy" />
         </Link>
       </div>
-      <div className="place-card__info">
+      <div className={isFavoriteCard ? 'favorites__card-info place-card__info' : 'place-card__info'}>
         <div className="place-card__price-wrapper">
           <div className="place-card__price">
             <b className="place-card__price-value">
@@ -49,14 +54,14 @@ const PlaceCardView = ({ offer, className = '', imageWrapperClassName, onActiveO
         </div>
         <div className="place-card__rating rating">
           <div className="place-card__stars rating__stars">
-            <span style={{ width: `${(rating / REVIEW_RATING_RANGE.max) * RATING_PERCENTAGE_SCALE}%` }} />
+            <span style={{ width: getRatingWidth(rating) }} />
             <span className="visually-hidden">
-              Rating
+              Rating {rating} out of {ReviewRating.Perfect}
             </span>
           </div>
         </div>
         <h2 className="place-card__name">
-          <Link to={AppRoute.Offer.replace(':id', id)}>
+          <Link to={offerPath}>
             {title}
           </Link>
         </h2>

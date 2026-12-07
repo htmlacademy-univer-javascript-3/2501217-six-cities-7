@@ -6,6 +6,7 @@ import { dropToken, getToken } from './token';
 
 const BACKEND_URL = 'https://14.design.htmlacademy.pro/six-cities';
 const REQUEST_TIMEOUT = 5000;
+const TOKEN_HEADER = 'X-Token';
 
 export const createAPI = (): AxiosInstance => {
   const api = axios.create({
@@ -17,7 +18,7 @@ export const createAPI = (): AxiosInstance => {
     const token = getToken();
 
     if (token) {
-      config.headers.set('X-Token', token);
+      config.headers.set(TOKEN_HEADER, token);
     }
 
     return config;
@@ -31,8 +32,12 @@ export const setUnauthorizedHandler = (api: AxiosInstance, onUnauthorized: () =>
     (response) => response,
     (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === StatusCodes.UNAUTHORIZED) {
-        dropToken();
-        onUnauthorized();
+        const requestToken: unknown = error.config?.headers[TOKEN_HEADER];
+
+        if (requestToken && requestToken === getToken()) {
+          dropToken();
+          onUnauthorized();
+        }
       }
 
       return Promise.reject(error);

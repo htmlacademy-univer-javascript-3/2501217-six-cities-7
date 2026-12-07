@@ -1,32 +1,41 @@
 import { createReducer } from '@reduxjs/toolkit';
 
-import { RequestStatus } from '@/const';
+import { AuthorizationStatus, ErrorMessage } from '@/const';
 import type { Offer, Review } from '@/types/offer';
-import type { RequestState } from '@/types/request-status';
-import { clearOffer } from './action';
-import { fetchOfferAction, postReviewAction } from './api-actions';
+import { clearOffer, requireAuthorization } from './action';
+import { fetchOfferAction, logoutAction, postReviewAction } from './api-actions';
 
 interface ReviewsState {
   offerId: Offer['id'] | null;
   offerRequestId: string | null;
-  comments: Review[];
-  submitStatus: RequestState;
+  comments: Review[] | null;
+  submitRequestId: string | null;
   submitError: string | null;
 }
 
-const initialState: ReviewsState = {
+const INITIAL_STATE: ReviewsState = {
   offerId: null,
   offerRequestId: null,
-  comments: [],
-  submitStatus: RequestStatus.Idle,
+  comments: null,
+  submitRequestId: null,
   submitError: null,
 };
 
-export const reviews = createReducer(initialState, (builder) => {
+export const reviews = createReducer(INITIAL_STATE, (builder) => {
   builder
-    .addCase(clearOffer, () => initialState)
+    .addCase(clearOffer, () => INITIAL_STATE)
+    .addCase(requireAuthorization, (state, action) => {
+      if (action.payload !== AuthorizationStatus.Auth) {
+        state.submitRequestId = null;
+        state.submitError = null;
+      }
+    })
+    .addCase(logoutAction.fulfilled, (state) => {
+      state.submitRequestId = null;
+      state.submitError = null;
+    })
     .addCase(fetchOfferAction.pending, (_state, action) => ({
-      ...initialState,
+      ...INITIAL_STATE,
       offerRequestId: action.meta.requestId,
     }))
     .addCase(fetchOfferAction.fulfilled, (state, action) => {
@@ -43,20 +52,20 @@ export const reviews = createReducer(initialState, (builder) => {
     })
     .addCase(postReviewAction.pending, (state, action) => {
       if (state.offerId === action.meta.arg.offerId) {
-        state.submitStatus = RequestStatus.Loading;
+        state.submitRequestId = action.meta.requestId;
         state.submitError = null;
       }
     })
     .addCase(postReviewAction.fulfilled, (state, action) => {
-      if (state.offerId === action.meta.arg.offerId) {
-        state.comments.unshift(action.payload);
-        state.submitStatus = RequestStatus.Success;
+      if (state.submitRequestId === action.meta.requestId) {
+        state.comments?.unshift(action.payload);
+        state.submitRequestId = null;
       }
     })
     .addCase(postReviewAction.rejected, (state, action) => {
-      if (state.offerId === action.meta.arg.offerId) {
-        state.submitStatus = RequestStatus.Error;
-        state.submitError = action.payload ?? 'Could not submit your review. Please try again.';
+      if (state.submitRequestId === action.meta.requestId) {
+        state.submitRequestId = null;
+        state.submitError = action.payload ?? ErrorMessage.Review;
       }
     });
 });

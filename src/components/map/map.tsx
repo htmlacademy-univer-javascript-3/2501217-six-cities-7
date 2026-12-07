@@ -3,30 +3,34 @@ import L from 'leaflet';
 
 import { MAP_MAX_ZOOM } from '@/const';
 import type { Offer } from '@/types/offer';
+import 'leaflet/dist/leaflet.css';
+import './map.css';
+
+type MapOffer = Pick<Offer, 'id' | 'title' | 'location'>;
 
 interface MapProps {
-  offers: Pick<Offer, 'id' | 'title' | 'location'>[];
+  offers: MapOffer[];
   city: Offer['city'];
   className?: string;
   activeOfferId?: Offer['id'] | null;
+  isInteractive?: boolean;
 }
 
-const defaultIcon = L.icon({
-  iconUrl: '/img/pin.svg',
-  iconSize: [27, 39],
-  iconAnchor: [13, 39],
-});
+const PIN_SIZE: L.PointTuple = [27, 39];
+const PIN_ANCHOR: L.PointTuple = [13, 39];
+const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-const activeIcon = L.icon({
-  ...defaultIcon.options,
-  iconUrl: '/img/pin-active.svg',
-});
+const PIN_ICONS = {
+  Default: L.icon({ iconUrl: `${import.meta.env.BASE_URL}img/pin.svg`, iconSize: PIN_SIZE, iconAnchor: PIN_ANCHOR }),
+  Active: L.icon({ iconUrl: `${import.meta.env.BASE_URL}img/pin-active.svg`, iconSize: PIN_SIZE, iconAnchor: PIN_ANCHOR }),
+} as const;
 
-const OffersMap = ({ offers, city, activeOfferId = null, className = 'cities__map map' }: MapProps) => {
+const OffersMapView = ({ offers, city, activeOfferId = null, className = 'cities__map map', isInteractive = true }: MapProps) => {
   const mapContainerRef = useRef<HTMLElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
-  const markersRef = useRef<globalThis.Map<Offer['id'], L.Marker>>();
+  const markersRef = useRef<Map<Offer['id'], L.Marker>>();
   const activeMarkerRef = useRef<L.Marker | undefined>();
 
   useEffect(() => {
@@ -34,10 +38,18 @@ const OffersMap = ({ offers, city, activeOfferId = null, className = 'cities__ma
       return;
     }
 
-    const map = L.map(mapContainerRef.current);
+    const map = L.map(mapContainerRef.current, {
+      dragging: isInteractive,
+      touchZoom: isInteractive,
+      scrollWheelZoom: isInteractive,
+      doubleClickZoom: isInteractive,
+      boxZoom: isInteractive,
+      keyboard: isInteractive,
+      zoomControl: isInteractive,
+    });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    L.tileLayer(TILE_URL, {
+      attribution: TILE_ATTRIBUTION,
       maxZoom: MAP_MAX_ZOOM,
     }).addTo(map);
 
@@ -48,15 +60,17 @@ const OffersMap = ({ offers, city, activeOfferId = null, className = 'cities__ma
       map.remove();
       mapInstanceRef.current = null;
       markersLayerRef.current = null;
+      markersRef.current = undefined;
+      activeMarkerRef.current = undefined;
     };
-  }, []);
+  }, [isInteractive]);
 
   useEffect(() => {
     mapInstanceRef.current?.setView(
       [city.location.latitude, city.location.longitude],
       city.location.zoom
     );
-  }, [city.location.latitude, city.location.longitude, city.location.zoom]);
+  }, [city.location.latitude, city.location.longitude, city.location.zoom, isInteractive]);
 
   useEffect(() => {
     const markersLayer = markersLayerRef.current;
@@ -66,29 +80,33 @@ const OffersMap = ({ offers, city, activeOfferId = null, className = 'cities__ma
     }
 
     markersLayer.clearLayers();
-    const markers = new globalThis.Map<Offer['id'], L.Marker>();
+    const markers = new Map<Offer['id'], L.Marker>();
     markersRef.current = markers;
     activeMarkerRef.current = undefined;
 
     for (const offer of offers) {
-      const marker = L.marker([offer.location.latitude, offer.location.longitude], { icon: defaultIcon })
-        .addTo(markersLayer)
-        .bindPopup(offer.title);
+      const marker = L.marker([offer.location.latitude, offer.location.longitude], {
+        icon: PIN_ICONS.Default,
+        title: offer.title,
+        alt: offer.title,
+        interactive: false,
+        keyboard: false,
+      }).addTo(markersLayer);
       markers.set(offer.id, marker);
     }
-  }, [offers]);
+  }, [isInteractive, offers]);
 
   useEffect(() => {
     const activeMarker = activeOfferId === null ? undefined : markersRef.current?.get(activeOfferId);
 
     if (activeMarkerRef.current !== activeMarker) {
-      activeMarkerRef.current?.setIcon(defaultIcon);
-      activeMarker?.setIcon(activeIcon);
+      activeMarkerRef.current?.setIcon(PIN_ICONS.Default);
+      activeMarker?.setIcon(PIN_ICONS.Active);
       activeMarkerRef.current = activeMarker;
     }
-  }, [activeOfferId, offers]);
+  }, [activeOfferId, isInteractive, offers]);
 
   return <section className={className} ref={mapContainerRef} aria-label="Map of rental offers" />;
 };
 
-export const Map = memo(OffersMap);
+export const OffersMap = memo(OffersMapView);

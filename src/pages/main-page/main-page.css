@@ -1,0 +1,42 @@
+@media (max-width: 767px) {
+  .page--main,
+  .page__main--index,
+  .page__main--index .cities {
+    height: auto;
+    overflow: visible;
+  }
+
+  .cities__places-container {
+    flex-direction: column;
+  }
+
+  .cities__places,
+  .cities__no-places {
+    width: 100%;
+    padding-left: 0;
+  }
+
+  .cities__places-list {
+    justify-content: center;
+  }
+
+  .page__main--index .cities__map {
+    min-height: 360px;
+  }
+
+  .page__main--index-empty .cities__right-section {
+    min-height: 250px;
+    background-position: center bottom;
+    background-size: contain;
+  }
+
+  .cities__no-places::after {
+    display: none;
+  }
+
+  .cities__no-places .cities__status-wrapper {
+    margin-top: 40px;
+    margin-bottom: 24px;
+    padding-right: 0;
+  }
+}

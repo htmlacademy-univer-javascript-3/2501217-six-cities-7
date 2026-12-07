@@ -13,14 +13,14 @@ interface OffersState {
   requestId: string | null;
 }
 
-const initialState: OffersState = {
+const INITIAL_STATE: OffersState = {
   city: CITIES[0],
   offers: [],
   offersStatus: RequestStatus.Idle,
   requestId: null,
 };
 
-export const offers = createReducer(initialState, (builder) => {
+export const offers = createReducer(INITIAL_STATE, (builder) => {
   builder
     .addCase(changeCity, (state, action) => {
       state.city = action.payload;

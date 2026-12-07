@@ -14,6 +14,15 @@ export const OfferReviews = ({ offerId }: OfferReviewsProps) => {
   const comments = useAppSelector(getOfferComments);
   const reviewError = useAppSelector(getReviewError);
 
+  if (comments === null) {
+    return (
+      <section className="offer__reviews reviews">
+        <h2 className="reviews__title">Reviews</h2>
+        <p role="alert">Could not load reviews.</p>
+      </section>
+    );
+  }
+
   return (
     <section className="offer__reviews reviews">
       <ReviewList reviews={comments} />

@@ -1,0 +1,20 @@
+@media (max-width: 767px) {
+  .header__wrapper {
+    flex-wrap: wrap;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .header__nav {
+    max-width: 100%;
+    margin-left: 0;
+  }
+
+  .header__nav-item {
+    min-width: 0;
+  }
+
+  .header__user-name {
+    overflow-wrap: anywhere;
+  }
+}

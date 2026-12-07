@@ -1,6 +1,6 @@
 import { createReducer } from '@reduxjs/toolkit';
 
-import { AuthorizationStatus, RequestStatus } from '@/const';
+import { AuthorizationStatus, ErrorMessage, RequestStatus } from '@/const';
 import type { Offer } from '@/types/offer';
 import type { RequestState } from '@/types/request-status';
 import { requireAuthorization } from './action';
@@ -15,7 +15,7 @@ interface FavoritesState {
   updateError: string | null;
 }
 
-const initialState: FavoritesState = {
+const INITIAL_STATE: FavoritesState = {
   items: [],
   status: RequestStatus.Idle,
   requestId: null,
@@ -38,15 +38,16 @@ const applyFavoriteUpdate = (items: Offer[], offer: Offer) => {
   }
 };
 
-export const favorites = createReducer(initialState, (builder) => {
+export const favorites = createReducer(INITIAL_STATE, (builder) => {
   builder
-    .addCase(requireAuthorization, (state, action) => action.payload === AuthorizationStatus.Auth ? state : initialState)
-    .addCase(checkAuthAction.rejected, () => initialState)
-    .addCase(loginAction.fulfilled, () => initialState)
-    .addCase(logoutAction.fulfilled, () => initialState)
+    .addCase(requireAuthorization, (state, action) => action.payload === AuthorizationStatus.Auth ? state : INITIAL_STATE)
+    .addCase(checkAuthAction.rejected, () => INITIAL_STATE)
+    .addCase(loginAction.fulfilled, () => INITIAL_STATE)
+    .addCase(logoutAction.fulfilled, () => INITIAL_STATE)
     .addCase(fetchFavoritesAction.pending, (state, action) => {
       state.requestId = action.meta.requestId;
       state.status = RequestStatus.Loading;
+      state.changesDuringLoad = {};
     })
     .addCase(fetchFavoritesAction.fulfilled, (state, action) => {
       if (state.requestId !== action.meta.requestId) {
@@ -90,7 +91,7 @@ export const favorites = createReducer(initialState, (builder) => {
       const { offerId } = action.meta.arg;
       if (state.pendingById[offerId] === action.meta.requestId) {
         delete state.pendingById[offerId];
-        state.updateError = action.payload ?? 'Could not update your bookmarks. Please try again.';
+        state.updateError = action.payload ?? ErrorMessage.Bookmark;
       }
     });
 });

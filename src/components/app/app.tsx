@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { AppRoute, AuthorizationStatus } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
@@ -12,10 +12,13 @@ import { NotFoundPage } from '@/pages/not-found-page/not-found-page';
 import { OfferPage } from '@/pages/offer-page/offer-page';
 import { PrivateRoute } from '@/components/private-route/private-route';
 import { Spinner } from '@/components/spinner/spinner';
+import './app.css';
 
 export const App = () => {
   const dispatch = useAppDispatch();
   const authorizationStatus = useAppSelector(getAuthorizationStatus);
+  const isAuthorizationChecked = authorizationStatus !== AuthorizationStatus.Unknown;
+  const isAuthorized = authorizationStatus === AuthorizationStatus.Auth;
   const hasStartedAuthCheck = useRef(false);
 
   useEffect(() => {
@@ -26,36 +29,36 @@ export const App = () => {
   }, [dispatch]);
 
   useEffect(() => {
-    if (authorizationStatus !== AuthorizationStatus.Unknown) {
+    if (isAuthorizationChecked) {
       dispatch(fetchOffersAction());
     }
+  }, [dispatch, isAuthorizationChecked]);
 
-    if (authorizationStatus === AuthorizationStatus.Auth) {
+  useEffect(() => {
+    if (isAuthorized) {
       dispatch(fetchFavoritesAction());
     }
-  }, [authorizationStatus, dispatch]);
+  }, [dispatch, isAuthorized]);
 
-  if (authorizationStatus === AuthorizationStatus.Unknown) {
+  if (!isAuthorizationChecked) {
     return <Spinner message="Checking authorization..." />;
   }
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path={AppRoute.Main} element={<MainPage />} />
-        <Route path={AppRoute.Login} element={<LoginPage />} />
-        <Route
-          path={AppRoute.Favorites}
-          element={(
-            <PrivateRoute>
-              <FavoritesPage />
-            </PrivateRoute>
-          )}
-        />
-        <Route path={AppRoute.Offer} element={<OfferPage />} />
-        <Route path={AppRoute.NotFound} element={<NotFoundPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </BrowserRouter>
+    <Routes>
+      <Route path={AppRoute.Main} element={<MainPage />} />
+      <Route path={AppRoute.Login} element={<LoginPage />} />
+      <Route
+        path={AppRoute.Favorites}
+        element={(
+          <PrivateRoute>
+            <FavoritesPage />
+          </PrivateRoute>
+        )}
+      />
+      <Route path={AppRoute.Offer} element={<OfferPage />} />
+      <Route path={AppRoute.NotFound} element={<NotFoundPage />} />
+      <Route path="*" element={<Navigate to={AppRoute.NotFound} replace />} />
+    </Routes>
   );
 };

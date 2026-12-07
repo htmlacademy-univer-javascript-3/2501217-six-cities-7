@@ -1,28 +1,30 @@
 import { createReducer } from '@reduxjs/toolkit';
 
-import { AuthorizationStatus, RequestStatus } from '@/const';
-import type { UserData } from '@/types/auth';
+import { AuthorizationStatus, ErrorMessage, RequestStatus } from '@/const';
+import type { AuthorizationState, UserData } from '@/types/auth';
 import type { RequestState } from '@/types/request-status';
 import { requireAuthorization } from './action';
 import { checkAuthAction, loginAction, logoutAction } from './api-actions';
 
 interface UserState {
-  authorizationStatus: AuthorizationStatus;
+  authorizationStatus: AuthorizationState;
   user: UserData | null;
   loginStatus: RequestState;
   logoutStatus: RequestState;
   error: string | null;
+  sessionError: string | null;
 }
 
-const initialState: UserState = {
+const INITIAL_STATE: UserState = {
   authorizationStatus: AuthorizationStatus.Unknown,
   user: null,
   loginStatus: RequestStatus.Idle,
   logoutStatus: RequestStatus.Idle,
   error: null,
+  sessionError: null,
 };
 
-export const user = createReducer(initialState, (builder) => {
+export const user = createReducer(INITIAL_STATE, (builder) => {
   builder
     .addCase(requireAuthorization, (state, action) => {
       state.authorizationStatus = action.payload;
@@ -35,9 +37,13 @@ export const user = createReducer(initialState, (builder) => {
       state.authorizationStatus = AuthorizationStatus.Auth;
       state.user = action.payload;
     })
-    .addCase(checkAuthAction.rejected, (state) => {
+    .addCase(checkAuthAction.pending, (state) => {
+      state.sessionError = null;
+    })
+    .addCase(checkAuthAction.rejected, (state, action) => {
       state.authorizationStatus = AuthorizationStatus.NoAuth;
       state.user = null;
+      state.sessionError = action.payload ?? null;
     })
     .addCase(loginAction.pending, (state) => {
       state.loginStatus = RequestStatus.Loading;
@@ -47,10 +53,11 @@ export const user = createReducer(initialState, (builder) => {
       state.authorizationStatus = AuthorizationStatus.Auth;
       state.user = action.payload;
       state.loginStatus = RequestStatus.Success;
+      state.sessionError = null;
     })
     .addCase(loginAction.rejected, (state, action) => {
       state.loginStatus = RequestStatus.Error;
-      state.error = action.payload ?? 'Could not sign in. Please try again.';
+      state.error = action.payload ?? ErrorMessage.SignIn;
     })
     .addCase(logoutAction.pending, (state) => {
       state.logoutStatus = RequestStatus.Loading;
@@ -63,6 +70,6 @@ export const user = createReducer(initialState, (builder) => {
     })
     .addCase(logoutAction.rejected, (state, action) => {
       state.logoutStatus = RequestStatus.Error;
-      state.error = action.payload ?? 'Could not sign out. Please try again.';
+      state.error = action.payload ?? ErrorMessage.SignOut;
     });
 });

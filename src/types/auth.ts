@@ -1,3 +1,7 @@
+import type { AuthorizationStatus } from '@/const';
+
+export type AuthorizationState = typeof AuthorizationStatus[keyof typeof AuthorizationStatus];
+
 export interface AuthData {
   email: string;
   password: string;

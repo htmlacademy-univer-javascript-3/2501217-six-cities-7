@@ -1,45 +1,62 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 
-import { AppRoute, MAX_OFFER_IMAGES_COUNT, OfferRequestStatus, RATING_PERCENTAGE_SCALE, REVIEW_RATING_RANGE } from '@/const';
+import { AppRoute, MAX_OFFER_IMAGES_COUNT, NEARBY_OFFERS_COUNT, OfferRequestStatus } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
 import { clearOffer } from '@/store/action';
 import { fetchOfferAction } from '@/store/api-actions';
-import { getOffer, getOfferMapOffers, getOfferStatus, getRequestedOfferId, getVisibleNearbyOffers } from '@/store/selectors';
+import { getNearbyOffers, getOffer, getOfferComments, getOfferStatus, getRequestedOfferId } from '@/store/selectors';
 import { BookmarkButton } from '@/components/bookmark-button/bookmark-button';
 import { Header } from '@/components/header/header';
-import { Map } from '@/components/map/map';
+import { OffersMap } from '@/components/map/map';
 import { NearbyOffersList } from '@/components/nearby-offers-list/nearby-offers-list';
+import { Spinner } from '@/components/spinner/spinner';
+import { getRatingWidth } from '@/utils/get-rating-width';
 import { OfferReviews } from './offer-reviews';
+import './offer-page.css';
 
 export const OfferPage = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id: offerId } = useParams<'id'>();
   const dispatch = useAppDispatch();
   const offer = useAppSelector(getOffer);
-  const nearbyOffers = useAppSelector(getVisibleNearbyOffers);
-  const mapOffers = useAppSelector(getOfferMapOffers);
+  const allNearbyOffers = useAppSelector(getNearbyOffers);
+  const comments = useAppSelector(getOfferComments);
+  const nearbyOffers = useMemo(() => allNearbyOffers?.slice(0, NEARBY_OFFERS_COUNT) ?? [], [allNearbyOffers]);
+  const mapOffers = useMemo(() => offer ? [...nearbyOffers, offer] : nearbyOffers, [nearbyOffers, offer]);
   const status = useAppSelector(getOfferStatus);
   const requestedOfferId = useAppSelector(getRequestedOfferId);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!id) {
+    if (!offerId) {
       return;
     }
 
-    const request = dispatch(fetchOfferAction(id));
+    const request = dispatch(fetchOfferAction(offerId));
 
     return () => {
       request.abort();
       dispatch(clearOffer());
     };
-  }, [dispatch, id]);
+  }, [attempt, dispatch, offerId]);
 
-  if (!id || (requestedOfferId === id && status === OfferRequestStatus.NotFound)) {
+  const handleOfferRetryClick = () => {
+    setAttempt((previousAttempt) => previousAttempt + 1);
+  };
+
+  if (!offerId || (requestedOfferId === offerId && status === OfferRequestStatus.NotFound)) {
     return <Navigate to={AppRoute.NotFound} replace />;
   }
 
-  if (requestedOfferId !== id || status === OfferRequestStatus.Loading) {
-    return null;
+  if (requestedOfferId !== offerId || status === OfferRequestStatus.Loading) {
+    return (
+      <div className="page">
+        <Header />
+        <main className="page__main page__main--offer">
+          <Spinner message="Loading offer..." />
+        </main>
+      </div>
+    );
   }
 
   if (status === OfferRequestStatus.Error || !offer) {
@@ -47,14 +64,18 @@ export const OfferPage = () => {
       <div className="page">
         <Header />
         <main className="page__main page__main--offer container">
-          <p role="alert">Could not load the offer. Please try again later.</p>
+          <div role="alert">
+            <p>Could not load the offer.</p>
+            <button className="button" type="button" onClick={handleOfferRetryClick}>Try again</button>
+          </div>
         </main>
       </div>
     );
   }
 
-  const ratingWidth = `${(Math.round(offer.rating) / REVIEW_RATING_RANGE.max) * RATING_PERCENTAGE_SCALE}%`;
   const galleryImages = offer.images.slice(0, MAX_OFFER_IMAGES_COUNT);
+  const imageOccurrences = new Map<string, number>();
+  const hasSectionError = comments === null || allNearbyOffers === null;
 
   return (
     <div className="page">
@@ -63,11 +84,16 @@ export const OfferPage = () => {
         <section className="offer">
           <div className="offer__gallery-container container">
             <div className="offer__gallery">
-              {galleryImages.map((image) => (
-                <div className="offer__image-wrapper" key={`${offer.id}-${image}`}>
-                  <img className="offer__image" src={image} alt={offer.title} />
-                </div>
-              ))}
+              {galleryImages.map((image, index) => {
+                const occurrence = (imageOccurrences.get(image) ?? 0) + 1;
+                imageOccurrences.set(image, occurrence);
+
+                return (
+                  <div className="offer__image-wrapper" key={`${image}-${occurrence}`}>
+                    <img className="offer__image" src={image} alt={`${offer.title}, photo ${index + 1}`} />
+                  </div>
+                );
+              })}
             </div>
           </div>
           <div className="offer__container container">
@@ -87,7 +113,7 @@ export const OfferPage = () => {
               </div>
               <div className="offer__rating rating">
                 <div className="offer__stars rating__stars">
-                  <span style={{ width: ratingWidth }} />
+                  <span style={{ width: getRatingWidth(offer.rating) }} />
                   <span className="visually-hidden">
                     Rating
                   </span>
@@ -151,12 +177,14 @@ export const OfferPage = () => {
                 </div>
               </div>
               <OfferReviews key={offer.id} offerId={offer.id} />
+              {hasSectionError && <button className="button" type="button" onClick={handleOfferRetryClick}>Retry loading offer details</button>}
             </div>
           </div>
-          <Map offers={mapOffers} activeOfferId={offer.id} city={offer.city} className="offer__map map" />
+          <OffersMap offers={mapOffers} activeOfferId={offer.id} city={offer.city} className="offer__map map" isInteractive={false} />
         </section>
         <div className="container">
-          <NearbyOffersList offers={nearbyOffers} />
+          {allNearbyOffers === null && <p role="alert">Could not load nearby offers.</p>}
+          {nearbyOffers.length > 0 && <NearbyOffersList offers={nearbyOffers} />}
         </div>
       </main>
     </div>

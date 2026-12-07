@@ -1,0 +1,20 @@
+.form__rating-input:focus-visible + .form__rating-label {
+  outline: 2px solid #4481c3;
+  outline-offset: 3px;
+}
+
+.reviews__textarea {
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  .reviews__form {
+    margin-right: 0;
+    padding-left: 0;
+  }
+
+  .reviews__help {
+    width: auto;
+    margin-right: 12px;
+  }
+}

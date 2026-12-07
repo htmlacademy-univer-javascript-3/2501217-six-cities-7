@@ -3,94 +3,115 @@ import axios from 'axios';
 import type { AxiosInstance } from 'axios';
 import { StatusCodes } from 'http-status-codes';
 
-import { APIRoute, AuthorizationStatus, FavoriteStatus } from '@/const';
+import { ApiRoute, AuthorizationStatus, ErrorMessage, FavoriteStatus, RequestStatus } from '@/const';
 import { dropToken, saveToken } from '@/services/token';
-import type { State } from '@/store';
+import type { State } from '@/store/store';
 import type { AuthData, UserData } from '@/types/auth';
-import type { DetailedOffer, Offer, OfferPageData, Review, ReviewData } from '@/types/offer';
+import type { Offer, OfferPageData, Review, ReviewData } from '@/types/offer';
 import { isAuthInfo } from '@/utils/is-auth-info';
-import { isOffer } from '@/utils/is-offer';
+import { isDetailedOffer, isOffer, isOfferList, isReview, isReviewList } from '@/utils/validate-offer-data';
+import { getAuthorizationStatus, getCanPostReview, getFavoritesStatus, getFavoriteUpdateRequestId, getOffersStatus } from './selectors';
 
 interface ThunkConfig {
   extra: AxiosInstance;
   rejectValue: string;
 }
 
+type StoreThunkConfig = ThunkConfig & { state: State };
+type OfferThunkConfig = { extra: AxiosInstance; rejectValue: StatusCodes.NOT_FOUND };
+
 interface FavoriteUpdate {
   offerId: Offer['id'];
   isFavorite: boolean;
 }
 
-export const fetchFavoritesAction = createAsyncThunk<Offer[], undefined, ThunkConfig & { state: State }>(
-  'favorites/fetchFavorites',
-  async (_arg, { extra: api }) => {
-    const { data } = await api.get<unknown>(APIRoute.Favorite);
+interface FavoritesRequest {
+  refresh: boolean;
+}
 
-    if (!Array.isArray(data) || !data.every(isOffer)) {
+export const fetchFavoritesAction = createAsyncThunk<Offer[], FavoritesRequest | undefined, StoreThunkConfig>(
+  'favorites/fetchFavorites',
+  async (_argument, { extra: api }) => {
+    const { data } = await api.get<unknown>(ApiRoute.Favorite);
+
+    if (!isOfferList(data)) {
       throw new Error('Invalid favorites response');
     }
 
     return data;
   },
   {
-    condition: (_arg, { getState }) => {
-      const { user, favorites } = getState();
-      return user.authorizationStatus === AuthorizationStatus.Auth && favorites.requestId === null;
+    condition: (request, { getState }) => {
+      const state = getState();
+      return getAuthorizationStatus(state) === AuthorizationStatus.Auth &&
+        (request?.refresh || getFavoritesStatus(state) !== RequestStatus.Loading);
     },
   }
 );
 
-export const updateFavoriteAction = createAsyncThunk<Offer, FavoriteUpdate, ThunkConfig & { state: State }>(
+export const updateFavoriteAction = createAsyncThunk<Offer, FavoriteUpdate, StoreThunkConfig>(
   'favorites/updateFavorite',
-  async ({ offerId, isFavorite }, { dispatch, extra: api, rejectWithValue }) => {
+  async ({ offerId, isFavorite }, { dispatch, extra: api, getState, rejectWithValue, requestId }) => {
     try {
       const status = isFavorite ? FavoriteStatus.Add : FavoriteStatus.Remove;
-      const { data } = await api.post<unknown>(`${APIRoute.Favorite}/${encodeURIComponent(offerId)}/${status}`);
+      const { data } = await api.post<unknown>(`${ApiRoute.Favorite}/${encodeURIComponent(offerId)}/${status}`);
 
-      if (!isOffer(data) || data.id !== offerId) {
+      if (!isOffer(data) || data.id !== offerId || data.isFavorite !== isFavorite) {
         throw new Error('Invalid favorite response');
       }
 
       return data;
     } catch {
-      dispatch(fetchFavoritesAction());
-      return rejectWithValue('Could not update your bookmarks. Please try again.');
+      if (getFavoriteUpdateRequestId(getState(), offerId) === requestId) {
+        dispatch(fetchFavoritesAction({ refresh: true }));
+      }
+      return rejectWithValue(ErrorMessage.Bookmark);
     }
   },
   {
     condition: ({ offerId }, { getState }) => {
-      const { user, favorites } = getState();
-      return user.authorizationStatus === AuthorizationStatus.Auth && !favorites.pendingById[offerId];
+      const state = getState();
+      return getAuthorizationStatus(state) === AuthorizationStatus.Auth &&
+        getFavoritesStatus(state) === RequestStatus.Success && !getFavoriteUpdateRequestId(state, offerId);
     },
   }
 );
 
-export const fetchOffersAction = createAsyncThunk<Offer[], undefined, { extra: AxiosInstance }>(
+export const fetchOffersAction = createAsyncThunk<Offer[], undefined, StoreThunkConfig>(
   'offers/fetchOffers',
-  async (_arg, { extra: api }) => {
-    const { data } = await api.get<unknown>(APIRoute.Offers);
+  async (_argument, { extra: api }) => {
+    const { data } = await api.get<unknown>(ApiRoute.Offers);
 
-    if (!Array.isArray(data) || !data.every(isOffer)) {
+    if (!isOfferList(data)) {
       throw new Error('Invalid offers response');
     }
 
     return data;
-  }
+  },
+  { condition: (_argument, { getState }) => getOffersStatus(getState()) !== RequestStatus.Loading }
 );
 
 export const checkAuthAction = createAsyncThunk<UserData, undefined, ThunkConfig>(
   'user/checkAuth',
-  async (_arg, { extra: api }) => {
-    const { data } = await api.get<unknown>(APIRoute.Login);
+  async (_argument, { extra: api, rejectWithValue }) => {
+    try {
+      const { data } = await api.get<unknown>(ApiRoute.Login);
 
-    if (!isAuthInfo(data)) {
-      throw new Error('Invalid authorization response');
+      if (!isAuthInfo(data)) {
+        throw new Error('Invalid authorization response');
+      }
+
+      const { token, ...user } = data;
+      saveToken(token);
+
+      return user;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === StatusCodes.UNAUTHORIZED) {
+        throw error;
+      }
+
+      return rejectWithValue(ErrorMessage.Session);
     }
-
-    const { token, ...user } = data;
-    saveToken(token);
-
-    return user;
   }
 );
 
@@ -98,7 +119,7 @@ export const loginAction = createAsyncThunk<UserData, AuthData, ThunkConfig>(
   'user/login',
   async (authData, { extra: api, rejectWithValue }) => {
     try {
-      const { data } = await api.post<unknown>(APIRoute.Login, authData);
+      const { data } = await api.post<unknown>(ApiRoute.Login, authData);
 
       if (!isAuthInfo(data)) {
         throw new Error('Invalid authorization response');
@@ -113,19 +134,19 @@ export const loginAction = createAsyncThunk<UserData, AuthData, ThunkConfig>(
         return rejectWithValue('Please enter a valid email and a password with at least one letter and one number.');
       }
 
-      return rejectWithValue('Could not sign in. Please try again.');
+      return rejectWithValue(ErrorMessage.SignIn);
     }
   }
 );
 
 export const logoutAction = createAsyncThunk<void, undefined, ThunkConfig>(
   'user/logout',
-  async (_arg, { extra: api, rejectWithValue }) => {
+  async (_argument, { extra: api, rejectWithValue }) => {
     try {
-      await api.delete(APIRoute.Logout);
+      await api.delete(ApiRoute.Logout);
     } catch (error) {
       if (!axios.isAxiosError(error) || error.response?.status !== StatusCodes.UNAUTHORIZED) {
-        return rejectWithValue('Could not sign out. Please try again.');
+        return rejectWithValue(ErrorMessage.SignOut);
       }
     }
 
@@ -133,21 +154,29 @@ export const logoutAction = createAsyncThunk<void, undefined, ThunkConfig>(
   }
 );
 
-export const fetchOfferAction = createAsyncThunk<OfferPageData, Offer['id'], { extra: AxiosInstance; rejectValue: number }>(
+export const fetchOfferAction = createAsyncThunk<OfferPageData, Offer['id'], OfferThunkConfig>(
   'offer/fetchOffer',
   async (offerId, { extra: api, rejectWithValue, signal }) => {
     try {
-      const offerPath = `${APIRoute.Offers}/${offerId}`;
-      const { data: offer } = await api.get<DetailedOffer>(offerPath, { signal });
+      const encodedOfferId = encodeURIComponent(offerId);
+      const offerPath = `${ApiRoute.Offers}/${encodedOfferId}`;
+      const { data: offer } = await api.get<unknown>(offerPath, { signal });
+
+      if (!isDetailedOffer(offer) || offer.id !== offerId) {
+        throw new Error('Invalid offer response');
+      }
+
       const [nearbyOffersResult, commentsResult] = await Promise.allSettled([
-        api.get<Offer[]>(`${offerPath}/nearby`, { signal }),
-        api.get<Review[]>(`${APIRoute.Comments}/${offerId}`, { signal }),
+        api.get<unknown>(`${offerPath}/${ApiRoute.Nearby}`, { signal }),
+        api.get<unknown>(`${ApiRoute.Comments}/${encodedOfferId}`, { signal }),
       ]);
+      const nearbyOffers = nearbyOffersResult.status === 'fulfilled' ? nearbyOffersResult.value.data : null;
+      const comments = commentsResult.status === 'fulfilled' ? commentsResult.value.data : null;
 
       return {
         offer,
-        nearbyOffers: nearbyOffersResult.status === 'fulfilled' ? nearbyOffersResult.value.data : [],
-        comments: commentsResult.status === 'fulfilled' ? commentsResult.value.data : [],
+        nearbyOffers: isOfferList(nearbyOffers) ? nearbyOffers : null,
+        comments: isReviewList(comments) ? comments : null,
       };
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === StatusCodes.NOT_FOUND) {
@@ -159,15 +188,20 @@ export const fetchOfferAction = createAsyncThunk<OfferPageData, Offer['id'], { e
   }
 );
 
-export const postReviewAction = createAsyncThunk<Review, ReviewData, ThunkConfig>(
+export const postReviewAction = createAsyncThunk<Review, ReviewData, StoreThunkConfig>(
   'reviews/postReview',
   async ({ offerId, comment, rating }, { extra: api, rejectWithValue }) => {
     try {
-      const { data } = await api.post<Review>(`${APIRoute.Comments}/${offerId}`, { comment, rating });
+      const { data } = await api.post<unknown>(`${ApiRoute.Comments}/${encodeURIComponent(offerId)}`, { comment, rating });
+
+      if (!isReview(data)) {
+        throw new Error('Invalid review response');
+      }
 
       return data;
     } catch {
-      return rejectWithValue('Could not submit your review. Please try again.');
+      return rejectWithValue(ErrorMessage.Review);
     }
-  }
+  },
+  { condition: ({ offerId }, { getState }) => getCanPostReview(getState(), offerId) }
 );

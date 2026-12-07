@@ -1,0 +1,19 @@
+@media (max-width: 767px) {
+  .favorites--empty {
+    padding-left: 0;
+  }
+
+  .favorites__status-wrapper,
+  .favorites__card {
+    width: 100%;
+  }
+
+  .favorites__locations-items {
+    flex-direction: column;
+  }
+
+  .favorites__locations {
+    width: auto;
+    margin-right: 0;
+  }
+}
