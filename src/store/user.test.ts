@@ -38,7 +38,7 @@ describe('user reducer', () => {
 
     expect(pending.logoutStatus).toBe(RequestStatus.Loading);
     expect(user(pending, logoutAction.rejected(null, REQUEST_ID, undefined, 'Offline'))).toMatchObject({
-      authorizationStatus: AuthorizationStatus.Auth, logoutStatus: RequestStatus.Error, error: 'Offline',
+      authorizationStatus: AuthorizationStatus.NoAuth, user: null, logoutStatus: RequestStatus.Error, sessionError: 'Offline',
     });
     expect(user(pending, logoutAction.fulfilled(undefined, REQUEST_ID, undefined))).toMatchObject({
       authorizationStatus: AuthorizationStatus.NoAuth, user: null, logoutStatus: RequestStatus.Success,

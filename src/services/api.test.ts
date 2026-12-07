@@ -2,7 +2,7 @@ import MockAdapter from 'axios-mock-adapter';
 import { StatusCodes } from 'http-status-codes';
 
 import { ApiRoute } from '@/const';
-import { createAPI, setUnauthorizedHandler } from './api';
+import { createApi, setUnauthorizedHandler } from './api';
 import { dropToken, getToken, saveToken } from './token';
 
 vi.mock('./token', () => {
@@ -25,7 +25,7 @@ const CURRENT_TOKEN = 'current-session';
 afterEach(dropToken);
 
 it('ends the session only when the rejected request carries the current token', async () => {
-  const api = createAPI();
+  const api = createApi();
   const apiMock = new MockAdapter(api);
   const onUnauthorized = vi.fn();
   setUnauthorizedHandler(api, onUnauthorized);

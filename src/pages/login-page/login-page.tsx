@@ -10,7 +10,7 @@ import { loginAction } from '@/store/api-actions';
 import { getAuthError, getAuthorizationStatus, getIsLoginLoading, getIsLogoutLoading } from '@/store/selectors';
 import type { AuthData } from '@/types/auth';
 
-const PASSWORD_PATTERN = '(?=.*\\p{L})(?=.*\\p{Nd}).+';
+const PASSWORD_PATTERN = /^(?=.*\p{L})(?=.*\p{Nd}).+$/u;
 const LOGIN_ERROR_ID = 'login-error';
 
 export const LoginPage = () => {
@@ -37,9 +37,10 @@ export const LoginPage = () => {
     evt.preventDefault();
 
     const email = formData.email.trim();
+    const { password } = formData;
 
-    if (!isFormDisabled && email && formData.password.trim()) {
-      dispatch(loginAction({ email, password: formData.password }));
+    if (!isFormDisabled && email && PASSWORD_PATTERN.test(password)) {
+      dispatch(loginAction({ email, password }));
     }
   };
 
@@ -84,7 +85,7 @@ export const LoginPage = () => {
                   name="password"
                   placeholder="Password"
                   autoComplete="current-password"
-                  pattern={PASSWORD_PATTERN}
+                  pattern={PASSWORD_PATTERN.source}
                   title="Use at least one letter and one number."
                   value={formData.password}
                   onChange={handlePasswordChange}

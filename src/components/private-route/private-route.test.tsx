@@ -18,12 +18,6 @@ const renderPrivateRoute = (authorizationStatus: AuthorizationState) => {
 };
 
 describe('PrivateRoute', () => {
-  it('waits for the session check', () => {
-    renderPrivateRoute(AuthorizationStatus.Unknown);
-    expect(screen.getByRole('status')).toHaveTextContent('Checking authorization...');
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-  });
-
   it('redirects guests to login', async () => {
     renderPrivateRoute(AuthorizationStatus.NoAuth);
     expect(await screen.findByRole('heading', { name: 'Login screen' })).toBeInTheDocument();

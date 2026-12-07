@@ -10,6 +10,7 @@ import { BookmarkButton } from '@/components/bookmark-button/bookmark-button';
 import { Header } from '@/components/header/header';
 import { OffersMap } from '@/components/map/map';
 import { NearbyOffersList } from '@/components/nearby-offers-list/nearby-offers-list';
+import { Spinner } from '@/components/spinner/spinner';
 import { getRatingWidth } from '@/utils/get-rating-width';
 import { OfferReviews } from './offer-reviews';
 
@@ -50,7 +51,14 @@ export const OfferPage = () => {
   }
 
   if (requestedOfferId !== offerId || status === OfferRequestStatus.Loading) {
-    return null;
+    return (
+      <div className="page">
+        <Header />
+        <main className="page__main page__main--offer">
+          <Spinner message="Loading offer..." />
+        </main>
+      </div>
+    );
   }
 
   if (status === OfferRequestStatus.Error || !offer) {

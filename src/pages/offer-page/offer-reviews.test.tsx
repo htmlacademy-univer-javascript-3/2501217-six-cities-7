@@ -11,7 +11,7 @@ describe('OfferReviews', () => {
     const comment = makeReview();
     const { store } = makeTestStore({
       user: makeUserState(),
-      reviews: { comments: [comment], offerRequestId: null, submitRequestId: null, submitError: null },
+      reviews: { comments: [comment], hasLoadError: false, offerRequestId: null, submitRequestId: null, submitError: null },
     });
 
     renderWithProviders(<OfferReviews offerId={id} />, { store });
@@ -24,7 +24,7 @@ describe('OfferReviews', () => {
     const { id } = makeOffer();
     const { store } = makeTestStore({
       user: makeUserState(AuthorizationStatus.Auth),
-      reviews: { comments: [], offerRequestId: null, submitRequestId: null, submitError: 'Review failed' },
+      reviews: { comments: [], hasLoadError: false, offerRequestId: null, submitRequestId: null, submitError: 'Review failed' },
     });
 
     renderWithProviders(<OfferReviews offerId={id} />, { store });

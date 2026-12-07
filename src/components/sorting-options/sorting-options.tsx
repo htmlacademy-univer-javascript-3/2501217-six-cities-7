@@ -15,6 +15,7 @@ const ESCAPE_KEY = 'Escape';
 const SortingOptionsView = ({ sorting, onSortingChange }: SortingOptionsProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const sortingRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -35,17 +36,21 @@ const SortingOptionsView = ({ sorting, onSortingChange }: SortingOptionsProps) =
 
   const handleOptionClick = (option: Sorting) => {
     onSortingChange(option);
+    toggleRef.current?.focus();
     setIsOpen(false);
   };
 
   const handleSortingBlur = (evt: FocusEvent<HTMLDivElement>) => {
-    if (!evt.currentTarget.contains(evt.relatedTarget)) {
+    const nextElement = evt.relatedTarget;
+
+    if (nextElement instanceof HTMLElement && !evt.currentTarget.contains(nextElement)) {
       setIsOpen(false);
     }
   };
 
   const handleSortingKeyDown = (evt: KeyboardEvent<HTMLDivElement>) => {
     if (isOpen && evt.key === ESCAPE_KEY) {
+      toggleRef.current?.focus();
       setIsOpen(false);
     }
   };
@@ -64,6 +69,7 @@ const SortingOptionsView = ({ sorting, onSortingChange }: SortingOptionsProps) =
       <span className="places__sorting-caption">Sort by </span>
       <button
         className="places__sorting-type sorting-options__toggle"
+        ref={toggleRef}
         type="button"
         aria-expanded={isOpen}
         onClick={handleToggleClick}

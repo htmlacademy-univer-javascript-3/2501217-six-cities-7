@@ -81,7 +81,7 @@ export const ErrorMessage = {
   SessionInvalid: 'Please sign in again to continue.',
   SignIn: 'Could not sign in. Please try again.',
   Credentials: 'Please enter a valid email and a password with at least one letter and one number.',
-  SignOut: 'Could not sign out. Please try again.',
+  SignOut: 'You are signed out on this device. The server could not confirm the sign-out.',
   Bookmark: 'Could not update your bookmarks. Please try again.',
   Review: 'Could not submit your review. Please try again.',
 } as const;

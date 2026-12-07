@@ -1,7 +1,7 @@
 import type { CardVariant, CITIES, OfferType } from '@/const';
 
 export type CityName = typeof CITIES[number];
-export type AccommodationType = typeof OfferType[keyof typeof OfferType];
+type AccommodationType = typeof OfferType[keyof typeof OfferType];
 export type OfferCardVariant = typeof CardVariant[keyof typeof CardVariant];
 
 export interface Location {
@@ -22,7 +22,6 @@ export interface OfferSummary {
   price: number;
   city: City;
   location: Location;
-  isFavorite: boolean;
   isPremium: boolean;
   rating: number;
 }
@@ -30,6 +29,8 @@ export interface OfferSummary {
 export interface Offer extends OfferSummary {
   previewImage: string;
 }
+
+export type OfferResponse<OfferData extends OfferSummary = Offer> = OfferData & { isFavorite: boolean };
 
 export interface Host {
   name: string;

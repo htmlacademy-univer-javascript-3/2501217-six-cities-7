@@ -18,17 +18,18 @@ export const getSessionError = (state: State) => state.user.sessionError;
 export const getOffer = (state: State) => state.offer.offer;
 export const getNearbyOffers = (state: State) => state.offer.nearbyOffers;
 export const getOfferComments = (state: State) => state.reviews.comments;
+export const getHasReviewLoadError = (state: State) => state.reviews.hasLoadError;
 export const getRequestedOfferId = (state: State) => state.offer.requestedOfferId;
 export const getOfferStatus = (state: State) => state.offer.status;
 export const getIsReviewSubmitting = (state: State) => state.reviews.submitRequestId !== null;
 export const getReviewError = (state: State) => state.reviews.submitError;
 export const getCanPostReview = (state: State, offerId: Offer['id']) => (
   getAuthorizationStatus(state) === AuthorizationStatus.Auth && getOffer(state)?.id === offerId &&
-  getOfferComments(state) !== null && !getIsReviewSubmitting(state)
+  !getIsReviewSubmitting(state)
 );
 
 export const getFavoritesStatus = (state: State) => state.favorites.status;
-export const getFavoriteUpdateError = (state: State) => state.favorites.updateError;
+export const getFavoriteUpdateError = (state: State) => state.favorites.updateError?.message ?? null;
 export const getFavoriteUpdateRequestId = (state: State, offerId: Offer['id']) => state.favorites.pendingById[offerId];
 const getFavoriteOffers = (state: State) => state.favorites.items;
 

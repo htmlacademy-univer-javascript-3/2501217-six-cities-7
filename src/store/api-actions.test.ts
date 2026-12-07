@@ -1,14 +1,16 @@
 import { StatusCodes } from 'http-status-codes';
 
-import { ApiRoute, AuthorizationStatus, FavoriteStatus, RequestStatus } from '@/const';
+import { ApiRoute, AuthorizationStatus, ErrorMessage, FavoriteStatus, RequestStatus } from '@/const';
 import { dropToken, saveToken } from '@/services/token';
 import { makeOfferPageState, makeTestStore, makeUserState } from '@/utils/mock-component';
 import { makeDetailedOffer, makeOffer, makeReview, MOCK_AUTH, MOCK_USER } from '@/utils/mocks';
+import { separateFavoriteStatus } from '@/utils/separate-favorite-status';
 import { invalidateSession } from './action';
 import {
   checkAuthAction, fetchFavoritesAction, fetchOfferAction, fetchOffersAction, loginAction, logoutAction,
   postReviewAction, updateFavoriteAction,
 } from './api-actions';
+import { getFavoriteUpdateError, getIsFavorite } from './selectors';
 
 vi.mock('@/services/token', () => ({ saveToken: vi.fn(), dropToken: vi.fn() }));
 
@@ -23,7 +25,9 @@ describe('offers requests', () => {
     apiMock.onGet(ApiRoute.Offers).replyOnce(StatusCodes.OK, [offer])
       .onGet(ApiRoute.Offers).reply(StatusCodes.OK, [null]);
 
-    await expect(store.dispatch(fetchOffersAction()).unwrap()).resolves.toEqual([offer]);
+    const offers = await store.dispatch(fetchOffersAction()).unwrap();
+    expect(offers).toEqual([separateFavoriteStatus(offer).offer]);
+    expect(offers[0]).not.toHaveProperty('isFavorite');
     await expect(store.dispatch(fetchOffersAction()).unwrap()).rejects.toMatchObject({ message: 'Invalid offers response' });
     expect(store.getState().offers.offersStatus).toBe(RequestStatus.Error);
   });
@@ -38,7 +42,11 @@ describe('offers requests', () => {
     apiMock.onGet(`${offerPath}/${ApiRoute.Nearby}`).reply(StatusCodes.OK, nearbyOffers);
     apiMock.onGet(`${ApiRoute.Comments}/${offer.id}`).reply(StatusCodes.OK, comments);
 
-    await expect(store.dispatch(fetchOfferAction(offer.id)).unwrap()).resolves.toEqual({ offer, nearbyOffers, comments });
+    await expect(store.dispatch(fetchOfferAction(offer.id)).unwrap()).resolves.toEqual({
+      offer: separateFavoriteStatus(offer).offer,
+      nearbyOffers: nearbyOffers.map((nearbyOffer) => separateFavoriteStatus(nearbyOffer).offer),
+      comments,
+    });
   });
 
   it('distinguishes a missing offer from a network failure', async () => {
@@ -60,7 +68,7 @@ describe('offers requests', () => {
     apiMock.onGet(`${ApiRoute.Comments}/${offer.id}`).reply(StatusCodes.OK, comments);
 
     await expect(store.dispatch(fetchOfferAction(offer.id)).unwrap()).resolves.toEqual({
-      offer, nearbyOffers: null, comments,
+      offer: separateFavoriteStatus(offer).offer, nearbyOffers: null, comments,
     });
   });
 
@@ -75,7 +83,7 @@ describe('offers requests', () => {
 
     await expect(store.dispatch(fetchOfferAction(offer.id)).unwrap()).rejects.toMatchObject({ message: 'Invalid offer response' });
     await expect(store.dispatch(fetchOfferAction(offer.id)).unwrap()).resolves.toEqual({
-      offer, nearbyOffers: [], comments: null,
+      offer: separateFavoriteStatus(offer).offer, nearbyOffers: [], comments: null,
     });
   });
 });
@@ -103,15 +111,18 @@ describe('session requests', () => {
     expect(saveToken).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the session on network failure and clears it on a successful logout', async () => {
+  it('clears the token and private data when the logout request fails', async () => {
     const { store, apiMock } = makeTestStore({ user: makeUserState(AuthorizationStatus.Auth) });
-    apiMock.onDelete(ApiRoute.Logout).networkErrorOnce()
-      .onDelete(ApiRoute.Logout).reply(StatusCodes.NO_CONTENT);
+    apiMock.onGet(ApiRoute.Favorite).reply(StatusCodes.OK, [makeOffer({ isFavorite: true })]);
+    apiMock.onDelete(ApiRoute.Logout).networkError();
+    await store.dispatch(fetchFavoritesAction());
 
-    await expect(store.dispatch(logoutAction()).unwrap()).rejects.toMatch(/Could not sign out/);
-    expect(dropToken).not.toHaveBeenCalled();
-    await expect(store.dispatch(logoutAction()).unwrap()).resolves.toBeUndefined();
+    await expect(store.dispatch(logoutAction()).unwrap()).rejects.toBe(ErrorMessage.SignOut);
     expect(dropToken).toHaveBeenCalledTimes(1);
+    expect(store.getState().user).toMatchObject({
+      authorizationStatus: AuthorizationStatus.NoAuth, user: null, sessionError: ErrorMessage.SignOut,
+    });
+    expect(store.getState().favorites.items).toEqual([]);
   });
 
   it('waits for logout before starting another session after the token is rejected', async () => {
@@ -124,7 +135,8 @@ describe('session requests', () => {
 
     await expect(store.dispatch(loginAction(CREDENTIALS)).unwrap()).rejects.toMatchObject({ name: 'ConditionError' });
     expect(apiMock.history.post).toHaveLength(0);
-    await logoutRequest;
+    await expect(logoutRequest.unwrap()).resolves.toBeUndefined();
+    expect(dropToken).toHaveBeenCalledTimes(1);
     await expect(store.dispatch(loginAction(CREDENTIALS)).unwrap()).resolves.toEqual(MOCK_USER);
   });
 });
@@ -135,7 +147,7 @@ describe('favorites and reviews requests', () => {
     const offer = makeOffer({ isFavorite: true });
     apiMock.onGet(ApiRoute.Favorite).reply(StatusCodes.OK, [offer]);
 
-    await expect(store.dispatch(fetchFavoritesAction()).unwrap()).resolves.toEqual([offer]);
+    await expect(store.dispatch(fetchFavoritesAction()).unwrap()).resolves.toEqual([separateFavoriteStatus(offer).offer]);
     const guest = makeTestStore({ user: makeUserState() });
     expect(fetchFavoritesAction.rejected.match(await guest.store.dispatch(fetchFavoritesAction()))).toBe(true);
     expect(guest.apiMock.history.get).toHaveLength(0);
@@ -154,15 +166,39 @@ describe('favorites and reviews requests', () => {
     }
   );
 
-  it('reloads bookmarks when the server cannot confirm an update', async () => {
+  it.each([[true, FavoriteStatus.Add], [false, FavoriteStatus.Remove]])(
+    'keeps the confirmed bookmark status %s without an error when the update response is lost',
+    async (isFavorite, status) => {
+      const { store, apiMock } = makeTestStore({ user: makeUserState(AuthorizationStatus.Auth) });
+      const savedOffer = makeOffer({ isFavorite: true });
+      apiMock.onGet(ApiRoute.Favorite).replyOnce(StatusCodes.OK, isFavorite ? [] : [savedOffer])
+        .onGet(ApiRoute.Favorite).reply(StatusCodes.OK, isFavorite ? [savedOffer] : []);
+      apiMock.onPost(`${ApiRoute.Favorite}/${savedOffer.id}/${status}`).networkError();
+      await store.dispatch(fetchFavoritesAction());
+
+      await store.dispatch(updateFavoriteAction({ offerId: savedOffer.id, isFavorite }));
+
+      expect(getIsFavorite(store.getState(), savedOffer.id)).toBe(isFavorite);
+      expect(getFavoriteUpdateError(store.getState())).toBeNull();
+    }
+  );
+
+  it('reports an unconfirmed update until reloading confirms it', async () => {
     const { store, apiMock } = makeTestStore({ user: makeUserState(AuthorizationStatus.Auth) });
-    const offer = makeOffer();
+    const offer = makeOffer({ isFavorite: true });
     apiMock.onPost(`${ApiRoute.Favorite}/${offer.id}/${FavoriteStatus.Add}`).networkError();
     apiMock.onGet(ApiRoute.Favorite).reply(StatusCodes.OK, []);
     await store.dispatch(fetchFavoritesAction());
 
-    await expect(store.dispatch(updateFavoriteAction({ offerId: offer.id, isFavorite: true })).unwrap()).rejects.toMatch(/Could not update/);
+    await expect(store.dispatch(updateFavoriteAction({ offerId: offer.id, isFavorite: true })).unwrap()).rejects.toBe(ErrorMessage.Bookmark);
     expect(apiMock.history.get).toHaveLength(2);
+    expect(getFavoriteUpdateError(store.getState())).toBe(ErrorMessage.Bookmark);
+
+    apiMock.onGet(ApiRoute.Favorite).reply(StatusCodes.OK, [offer]);
+    await store.dispatch(fetchFavoritesAction());
+
+    expect(getIsFavorite(store.getState(), offer.id)).toBe(true);
+    expect(getFavoriteUpdateError(store.getState())).toBeNull();
   });
 
   it('sends a review without the offer ID in its body and reports errors', async () => {

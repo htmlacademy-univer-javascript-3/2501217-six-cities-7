@@ -1,5 +1,6 @@
 import { RequestStatus } from '@/const';
 import { makeOffer } from '@/utils/mocks';
+import { separateFavoriteStatus } from '@/utils/separate-favorite-status';
 import { invalidateSession } from './action';
 import { fetchFavoritesAction, updateFavoriteAction } from './api-actions';
 import { favorites } from './favorites';
@@ -36,9 +37,11 @@ describe('favorites reducer', () => {
     const add = { offerId: savedOffer.id, isFavorite: true };
     const pending = favorites(undefined, updateFavoriteAction.pending(REQUEST_ID, add));
 
-    expect(favorites(pending, updateFavoriteAction.fulfilled(savedOffer, REQUEST_ID, add)).items).toEqual([savedOffer]);
+    expect(favorites(pending, updateFavoriteAction.fulfilled(savedOffer, REQUEST_ID, add)).items).toEqual([
+      separateFavoriteStatus(savedOffer).offer,
+    ]);
     expect(favorites(pending, updateFavoriteAction.rejected(null, REQUEST_ID, add, 'Offline'))).toMatchObject({
-      updateError: 'Offline', pendingById: {}, items: [],
+      updateError: { ...add, message: 'Offline' }, pendingById: {}, items: [],
     });
   });
 

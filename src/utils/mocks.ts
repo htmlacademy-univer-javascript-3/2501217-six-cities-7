@@ -1,6 +1,6 @@
-import { CITIES } from '@/const';
+import { CITIES, OfferType } from '@/const';
 import type { AuthInfo, UserData } from '@/types/auth';
-import type { DetailedOffer, Offer, Review } from '@/types/offer';
+import type { DetailedOffer, OfferResponse, Review } from '@/types/offer';
 
 export const MOCK_USER: UserData = {
   email: 'traveler@example.com',
@@ -11,13 +11,13 @@ export const MOCK_USER: UserData = {
 
 export const MOCK_AUTH: AuthInfo = { ...MOCK_USER, token: 'test-token' };
 
-export const makeOffer = (overrides: Partial<Offer> = {}): Offer => {
+export const makeOffer = (overrides: Partial<OfferResponse> = {}): OfferResponse => {
   const location = { latitude: 48.8566, longitude: 2.3522, zoom: 12 };
 
   return {
     id: 'paris-studio',
     title: 'Paris studio',
-    type: 'apartment',
+    type: OfferType.Apartment,
     price: 110,
     previewImage: '/img/apartment-01.jpg',
     city: { name: CITIES[0], location },
@@ -29,7 +29,7 @@ export const makeOffer = (overrides: Partial<Offer> = {}): Offer => {
   };
 };
 
-export const makeDetailedOffer = (overrides: Partial<DetailedOffer> = {}): DetailedOffer => ({
+export const makeDetailedOffer = (overrides: Partial<OfferResponse<DetailedOffer>> = {}): OfferResponse<DetailedOffer> => ({
   ...makeOffer(),
   description: 'A quiet studio by the river.',
   bedrooms: 1,

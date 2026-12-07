@@ -13,14 +13,14 @@ interface PlaceCardProps {
 }
 
 const IMAGE_SIZES = {
-  Regular: { width: 260, height: 200 },
-  Favorite: { width: 150, height: 110 },
+  regular: { width: 260, height: 200 },
+  favorite: { width: 150, height: 110 },
 } as const;
 
 const PlaceCardView = ({ offer, variant = CardVariant.City, onActiveOfferChange }: PlaceCardProps) => {
   const { id, previewImage, price, title, type, isPremium, rating } = offer;
   const isFavoriteCard = variant === CardVariant.Favorite;
-  const { width, height } = isFavoriteCard ? IMAGE_SIZES.Favorite : IMAGE_SIZES.Regular;
+  const { width, height } = isFavoriteCard ? IMAGE_SIZES.favorite : IMAGE_SIZES.regular;
   const offerPath = generatePath(AppRoute.Offer, { id: encodeURIComponent(id) });
 
   const handleCardMouseEnter = () => onActiveOfferChange?.(id);

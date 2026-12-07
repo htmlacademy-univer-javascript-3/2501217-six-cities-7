@@ -6,8 +6,10 @@ import { Header } from '@/components/header/header';
 import { Spinner } from '@/components/spinner/spinner';
 import { AppRoute, CardVariant, RequestStatus } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
+import { changeCity } from '@/store/action';
 import { fetchFavoritesAction } from '@/store/api-actions';
 import { getFavoriteOffersByCity, getFavoritesStatus } from '@/store/selectors';
+import type { CityName } from '@/types/offer';
 
 export const FavoritesPage = () => {
   const dispatch = useAppDispatch();
@@ -21,8 +23,8 @@ export const FavoritesPage = () => {
     dispatch(fetchFavoritesAction());
   }, [dispatch]);
 
-  const handleFavoritesRetryClick = () => {
-    dispatch(fetchFavoritesAction());
+  const handleCityLinkClick = (city: CityName) => {
+    dispatch(changeCity(city));
   };
 
   return (
@@ -42,12 +44,6 @@ export const FavoritesPage = () => {
             ) : (
               <h1 className="favorites__title">Saved listing</h1>
             )}
-            {status === RequestStatus.Error && (
-              <div role="alert">
-                <p>Could not load your bookmarks.</p>
-                <button className="button" type="button" onClick={handleFavoritesRetryClick}>Try again</button>
-              </div>
-            )}
             {isEmpty && isLoading && <Spinner message="Loading bookmarks..." />}
             {!isEmpty && (
               <ul className="favorites__list">
@@ -55,7 +51,7 @@ export const FavoritesPage = () => {
                   <li className="favorites__locations-items" key={city}>
                     <div className="favorites__locations locations locations--current">
                       <div className="locations__item">
-                        <Link className="locations__item-link" to={AppRoute.Main}>
+                        <Link className="locations__item-link" to={AppRoute.Main} onClick={() => handleCityLinkClick(city)}>
                           <span>
                             {city}
                           </span>

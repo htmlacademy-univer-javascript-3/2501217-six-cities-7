@@ -16,18 +16,20 @@ interface MapProps {
   isInteractive?: boolean;
 }
 
-const PIN_SIZE: L.PointTuple = [27, 39];
-const PIN_ANCHOR: L.PointTuple = [13, 39];
-const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+const PIN_GEOMETRY: Readonly<Pick<L.IconOptions, 'iconSize' | 'iconAnchor'>> = {
+  iconSize: [27, 39],
+  iconAnchor: [13, 39],
+};
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 const PIN_STYLES = {
-  Default: {
-    icon: L.icon({ iconUrl: `${import.meta.env.BASE_URL}img/pin.svg`, iconSize: PIN_SIZE, iconAnchor: PIN_ANCHOR }),
+  default: {
+    icon: L.icon({ iconUrl: `${import.meta.env.BASE_URL}img/pin.svg`, ...PIN_GEOMETRY }),
     zIndexOffset: 0,
   },
-  Active: {
-    icon: L.icon({ iconUrl: `${import.meta.env.BASE_URL}img/pin-active.svg`, iconSize: PIN_SIZE, iconAnchor: PIN_ANCHOR }),
+  active: {
+    icon: L.icon({ iconUrl: `${import.meta.env.BASE_URL}img/pin-active.svg`, ...PIN_GEOMETRY }),
     zIndexOffset: 1000,
   },
 } as const;
@@ -92,7 +94,7 @@ const OffersMapView = ({ offers, city, activeOfferId = null, className = 'cities
 
     for (const offer of offers) {
       const marker = L.marker([offer.location.latitude, offer.location.longitude], {
-        ...PIN_STYLES.Default,
+        ...PIN_STYLES.default,
         title: offer.title,
         alt: offer.title,
         interactive: false,
@@ -106,8 +108,8 @@ const OffersMapView = ({ offers, city, activeOfferId = null, className = 'cities
     const activeMarker = activeOfferId === null ? undefined : markersRef.current?.get(activeOfferId);
 
     if (activeMarkerRef.current !== activeMarker) {
-      activeMarkerRef.current?.setIcon(PIN_STYLES.Default.icon).setZIndexOffset(PIN_STYLES.Default.zIndexOffset);
-      activeMarker?.setIcon(PIN_STYLES.Active.icon).setZIndexOffset(PIN_STYLES.Active.zIndexOffset);
+      activeMarkerRef.current?.setIcon(PIN_STYLES.default.icon).setZIndexOffset(PIN_STYLES.default.zIndexOffset);
+      activeMarker?.setIcon(PIN_STYLES.active.icon).setZIndexOffset(PIN_STYLES.active.zIndexOffset);
       activeMarkerRef.current = activeMarker;
     }
   }, [activeOfferId, isInteractive, offers]);

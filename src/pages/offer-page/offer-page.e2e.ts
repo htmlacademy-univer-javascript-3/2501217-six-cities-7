@@ -86,11 +86,18 @@ test('locks the form during submission, preserves input on failure and resets af
   await expect(page.getByRole('heading', { name: 'Reviews · 3' })).toBeVisible();
 });
 
-test('keeps displaying the offer and reports unavailable reviews', async ({ page }) => {
+test('reports unavailable reviews and still lets an authorized user submit a new review', async ({ page }) => {
   await mockBrowserApi(page, { authorized: true, failFirstComments: true });
   await page.goto(OFFER_PATH);
 
   await expect(page.getByRole('heading', { name: BROWSER_OFFER.title })).toBeVisible();
   await expect(page.getByRole('alert')).toContainText('Could not load reviews.');
-  await expect(page.getByRole('textbox', { name: 'Your review' })).toHaveCount(0);
+  const textbox = page.getByRole('textbox', { name: 'Your review' });
+  await textbox.fill(REVIEW_TEXT);
+  await page.getByTitle('perfect', { exact: true }).click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  await expect(page.getByRole('listitem').filter({ hasText: REVIEW_TEXT })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reviews', exact: true })).toBeVisible();
+  await expect(textbox).toHaveValue('');
 });

@@ -6,17 +6,18 @@ import type { Review } from '@/types/offer';
 
 interface ReviewListProps {
   reviews: Review[];
+  hasTotal?: boolean;
 }
 
-const ReviewListView = ({ reviews }: ReviewListProps) => {
+const ReviewListView = ({ reviews, hasTotal = true }: ReviewListProps) => {
   const visibleReviews = [...reviews]
-    .sort((first, second) => Date.parse(second.date) - Date.parse(first.date))
+    .sort((firstReview, secondReview) => Date.parse(secondReview.date) - Date.parse(firstReview.date))
     .slice(0, MAX_REVIEWS_COUNT);
 
   return (
     <>
       <h2 className="reviews__title">
-        Reviews &middot; <span className="reviews__amount">{reviews.length}</span>
+        Reviews{hasTotal && <> &middot; <span className="reviews__amount">{reviews.length}</span></>}
       </h2>
       <ul className="reviews__list">
         {visibleReviews.map((review) => (

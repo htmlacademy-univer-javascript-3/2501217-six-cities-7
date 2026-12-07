@@ -29,8 +29,7 @@ export const ReviewForm = ({ offerId }: ReviewFormProps) => {
   const isSubmitting = useAppSelector(getIsReviewSubmitting);
   const [review, setReview] = useState(EMPTY_REVIEW);
   const isMountedRef = useRef(false);
-  const { rating: selectedRating } = review;
-  const comment = review.comment.trim();
+  const { comment, rating: selectedRating } = review;
   const isCommentValid = comment.length >= ReviewLength.Min && comment.length <= ReviewLength.Max;
   const isValid = selectedRating !== null && isCommentValid;
 
@@ -98,7 +97,7 @@ export const ReviewForm = ({ offerId }: ReviewFormProps) => {
         name="review"
         aria-describedby={REVIEW_HELP_ID}
         placeholder="Tell how was your stay"
-        value={review.comment}
+        value={comment}
         onChange={handleCommentChange}
         minLength={ReviewLength.Min}
         maxLength={ReviewLength.Max}

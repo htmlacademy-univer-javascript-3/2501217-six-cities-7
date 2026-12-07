@@ -1,5 +1,5 @@
 import { CITIES, OfferType } from '@/const';
-import type { City, DetailedOffer, Host, Location, Offer, OfferSummary, Review } from '@/types/offer';
+import type { City, DetailedOffer, Host, Location, OfferResponse, OfferSummary, Review } from '@/types/offer';
 
 const CITY_NAMES = new Set<string>(CITIES);
 const OFFER_TYPES = new Set<string>(Object.values(OfferType));
@@ -28,22 +28,22 @@ const isStringList = (value: unknown): value is string[] => (
   Array.isArray(value) && value.every((item) => typeof item === 'string')
 );
 
-const isOfferSummary = (value: unknown): value is OfferSummary => (
+const isOfferSummary = (value: unknown): value is OfferResponse<OfferSummary> => (
   isRecord(value) && typeof value.id === 'string' && typeof value.title === 'string' &&
   typeof value.type === 'string' && OFFER_TYPES.has(value.type) && isFiniteNumber(value.price) &&
   isCity(value.city) && isLocation(value.location) && typeof value.isFavorite === 'boolean' &&
   typeof value.isPremium === 'boolean' && isFiniteNumber(value.rating)
 );
 
-export const isOffer = (value: unknown): value is Offer => (
+export const isOffer = (value: unknown): value is OfferResponse => (
   isOfferSummary(value) && 'previewImage' in value && typeof value.previewImage === 'string'
 );
 
-export const isOfferList = (value: unknown): value is Offer[] => (
+export const isOfferList = (value: unknown): value is OfferResponse[] => (
   Array.isArray(value) && value.every(isOffer)
 );
 
-export const isDetailedOffer = (value: unknown): value is DetailedOffer => (
+export const isDetailedOffer = (value: unknown): value is OfferResponse<DetailedOffer> => (
   isOfferSummary(value) && 'description' in value && typeof value.description === 'string' &&
   'bedrooms' in value && isFiniteNumber(value.bedrooms) && 'maxAdults' in value && isFiniteNumber(value.maxAdults) &&
   'goods' in value && isStringList(value.goods) && 'images' in value && isStringList(value.images) &&

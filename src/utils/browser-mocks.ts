@@ -76,7 +76,7 @@ export const mockBrowserApi = async (page: Page, {
     }, { tokenKey: AUTH_TOKEN_KEY, token: MOCK_AUTH.token, flagKey: 'browser-test-session-seeded' });
   }
 
-  await page.route(/https:\/\/[^/]+\.tile\.openstreetmap\.org\//, (route) => route.fulfill({ status: StatusCodes.NO_CONTENT }));
+  await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ status: StatusCodes.NO_CONTENT }));
   await page.route('**/six-cities/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace('/six-cities', '');

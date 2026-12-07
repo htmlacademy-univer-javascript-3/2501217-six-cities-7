@@ -15,11 +15,11 @@ describe('ReviewForm', () => {
       user: makeUserState(AuthorizationStatus.Auth),
       ...makeOfferPageState({ offer: makeDetailedOffer({ id: OFFER_ID }), nearbyOffers: [], comments: [] }),
     });
-    const review = makeReview({ rating: ReviewRating.Perfect, comment: 'a'.repeat(ReviewLength.Min) });
+    const review = makeReview({ rating: ReviewRating.Perfect, comment: `${'a'.repeat(ReviewLength.Min - 1)} ` });
     let finishRequest: () => void = () => {
       throw new Error('Review request did not start');
     };
-    apiMock.onPost(`${ApiRoute.Comments}/${OFFER_ID}`).reply(() => new Promise<[number, typeof review]>((resolve) => {
+    apiMock.onPost(`${ApiRoute.Comments}/${OFFER_ID}`, { comment: review.comment, rating: review.rating }).reply(() => new Promise<[number, typeof review]>((resolve) => {
       finishRequest = () => resolve([StatusCodes.CREATED, review]);
     }));
     renderWithProviders(<ReviewForm offerId={OFFER_ID} />, { store });

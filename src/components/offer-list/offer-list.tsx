@@ -5,12 +5,12 @@ import type { Offer, OfferCardVariant } from '@/types/offer';
 
 interface OfferListProps {
   offers: Offer[];
-  className?: string;
+  className: string;
   cardVariant?: OfferCardVariant;
   onActiveOfferChange?: (offerId: Offer['id'] | null) => void;
 }
 
-const OfferListView = ({ offers, className = 'places__list', cardVariant, onActiveOfferChange }: OfferListProps) => (
+const OfferListView = ({ offers, className, cardVariant, onActiveOfferChange }: OfferListProps) => (
   <div className={className}>
     {offers.map((offer) => (
       <PlaceCard

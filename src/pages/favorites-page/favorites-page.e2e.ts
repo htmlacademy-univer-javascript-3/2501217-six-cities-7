@@ -27,6 +27,11 @@ test('groups server bookmarks by city and updates the list and counter after add
   await expect(budgetCard).toHaveCount(0);
   await expect(parisGroup.getByRole('article')).toHaveCount(1);
   await expect(profile.getByText('2', { exact: true })).toBeVisible();
+
+  await cologneGroup.getByRole('link', { name: CITIES[1], exact: true }).click();
+  await expect(page).toHaveURL(AppRoute.Main);
+  await expect(page.getByRole('button', { name: CITIES[1] })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('article').getByRole('heading')).toHaveText([cologne.title]);
 });
 
 test('shows an error when the Favorites list is unavailable and allows retrying', async ({ page }) => {

@@ -1,10 +1,10 @@
 import { configureStore } from '@reduxjs/toolkit';
 
-import { createAPI, setUnauthorizedHandler } from '@/services/api';
+import { createApi, setUnauthorizedHandler } from '@/services/api';
 import { invalidateSession } from './action';
 import { reducer } from './reducer';
 
-const api = createAPI();
+const api = createApi();
 
 export const store = configureStore({
   reducer,

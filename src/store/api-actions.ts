@@ -1,4 +1,4 @@
-import { createAsyncThunk } from '@reduxjs/toolkit';
+import { createAsyncThunk, isAnyOf } from '@reduxjs/toolkit';
 import axios from 'axios';
 import type { AxiosInstance } from 'axios';
 import { StatusCodes } from 'http-status-codes';
@@ -7,8 +7,9 @@ import { ApiRoute, AuthorizationStatus, ErrorMessage, FavoriteStatus, RequestSta
 import { dropToken, saveToken } from '@/services/token';
 import type { State } from '@/store/store';
 import type { AuthData, UserData } from '@/types/auth';
-import type { Offer, OfferPageData, Review, ReviewData } from '@/types/offer';
+import type { Offer, OfferPageData, OfferResponse, Review, ReviewData } from '@/types/offer';
 import { isAuthInfo } from '@/utils/is-auth-info';
+import { separateFavoriteStatus } from '@/utils/separate-favorite-status';
 import { isDetailedOffer, isOffer, isOfferList, isReview, isReviewList } from '@/utils/validate-offer-data';
 import {
   getAuthorizationStatus, getCanPostReview, getFavoritesStatus, getFavoriteUpdateRequestId,
@@ -41,7 +42,7 @@ export const fetchFavoritesAction = createAsyncThunk<Offer[], FavoritesRequest |
       throw new Error('Invalid favorites response');
     }
 
-    return data;
+    return data.map((offer) => separateFavoriteStatus(offer).offer);
   },
   {
     condition: (request, { getState }) => {
@@ -52,7 +53,7 @@ export const fetchFavoritesAction = createAsyncThunk<Offer[], FavoritesRequest |
   }
 );
 
-export const updateFavoriteAction = createAsyncThunk<Offer, FavoriteUpdate, StoreThunkConfig>(
+export const updateFavoriteAction = createAsyncThunk<OfferResponse, FavoriteUpdate, StoreThunkConfig>(
   'favorites/updateFavorite',
   async ({ offerId, isFavorite }, { dispatch, extra: api, getState, rejectWithValue, requestId }) => {
     try {
@@ -66,7 +67,7 @@ export const updateFavoriteAction = createAsyncThunk<Offer, FavoriteUpdate, Stor
       return data;
     } catch {
       if (getFavoriteUpdateRequestId(getState(), offerId) === requestId) {
-        dispatch(fetchFavoritesAction({ refresh: true }));
+        await dispatch(fetchFavoritesAction({ refresh: true }));
       }
       return rejectWithValue(ErrorMessage.Bookmark);
     }
@@ -89,7 +90,7 @@ export const fetchOffersAction = createAsyncThunk<Offer[], undefined, StoreThunk
       throw new Error('Invalid offers response');
     }
 
-    return data;
+    return data.map((offer) => separateFavoriteStatus(offer).offer);
   },
   { condition: (_argument, { getState }) => getOffersStatus(getState()) !== RequestStatus.Loading }
 );
@@ -157,9 +158,9 @@ export const logoutAction = createAsyncThunk<void, undefined, StoreThunkConfig>(
       if (!axios.isAxiosError(error) || error.response?.status !== StatusCodes.UNAUTHORIZED) {
         return rejectWithValue(ErrorMessage.SignOut);
       }
+    } finally {
+      dropToken();
     }
-
-    dropToken();
   },
   {
     condition: (_argument, { getState }) => {
@@ -168,6 +169,8 @@ export const logoutAction = createAsyncThunk<void, undefined, StoreThunkConfig>(
     },
   }
 );
+
+export const isLogoutComplete = isAnyOf(logoutAction.fulfilled, logoutAction.rejected);
 
 export const fetchOfferAction = createAsyncThunk<OfferPageData, Offer['id'], OfferThunkConfig>(
   'offer/fetchOffer',
@@ -189,8 +192,8 @@ export const fetchOfferAction = createAsyncThunk<OfferPageData, Offer['id'], Off
       const comments = commentsResult.status === 'fulfilled' ? commentsResult.value.data : null;
 
       return {
-        offer,
-        nearbyOffers: isOfferList(nearbyOffers) ? nearbyOffers : null,
+        offer: separateFavoriteStatus(offer).offer,
+        nearbyOffers: isOfferList(nearbyOffers) ? nearbyOffers.map((nearbyOffer) => separateFavoriteStatus(nearbyOffer).offer) : null,
         comments: isReviewList(comments) ? comments : null,
       };
     } catch (error) {

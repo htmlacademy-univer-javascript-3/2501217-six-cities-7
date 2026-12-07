@@ -20,7 +20,7 @@ describe('reviews reducer', () => {
   it('loads the comments for the selected offer and clears them when leaving', () => {
     const loaded = loadReviews();
     expect(loaded).toMatchObject({ comments: [REVIEW], submitRequestId: null });
-    expect(reviews(loaded, clearOffer())).toMatchObject({ comments: null, submitError: null });
+    expect(reviews(loaded, clearOffer())).toMatchObject({ comments: [], hasLoadError: false, submitError: null });
   });
 
   it('tracks the form submission and prepends the saved review', () => {

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { SortType } from '@/const';
@@ -13,9 +13,11 @@ describe('SortingOptions', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    act(() => toggle.blur());
     await userEvent.click(screen.getByRole('button', { name: SortType.PriceLowToHigh }));
     expect(onSortingChange).toHaveBeenCalledWith(SortType.PriceLowToHigh);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
   });
 
   it('dismisses the menu with Escape or a click outside', async () => {

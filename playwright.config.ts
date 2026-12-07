@@ -1,6 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const BASE_URL = 'http://127.0.0.1:4173';
+const WEB_SERVER = {
+  host: '127.0.0.1',
+  port: 4173,
+} as const;
+const BASE_URL = `http://${WEB_SERVER.host}:${WEB_SERVER.port}`;
 
 export default defineConfig({
   testDir: './src',
@@ -16,7 +20,7 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
   webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
+    command: `npm run preview -- --host ${WEB_SERVER.host} --port ${WEB_SERVER.port} --strictPort`,
     url: BASE_URL,
   },
 });

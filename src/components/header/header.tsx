@@ -3,9 +3,9 @@ import { Link, useLocation } from 'react-router-dom';
 
 import { AppRoute, AuthorizationStatus, RequestStatus } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
-import { logoutAction } from '@/store/api-actions';
+import { fetchFavoritesAction, logoutAction } from '@/store/api-actions';
 import {
-  getAuthError, getAuthorizationStatus, getFavoriteOfferCount, getFavoritesStatus,
+  getAuthorizationStatus, getFavoriteOfferCount, getFavoritesStatus,
   getFavoriteUpdateError, getIsLogoutLoading, getSessionError, getUser,
 } from '@/store/selectors';
 
@@ -18,13 +18,16 @@ const HeaderView = () => {
   const favoriteCount = useAppSelector(getFavoriteOfferCount);
   const favoritesStatus = useAppSelector(getFavoritesStatus);
   const isLogoutLoading = useAppSelector(getIsLogoutLoading);
-  const authError = useAppSelector(getAuthError);
   const sessionError = useAppSelector(getSessionError);
   const favoriteError = useAppSelector(getFavoriteUpdateError);
   const isAuthorized = authorizationStatus === AuthorizationStatus.Auth && user !== null;
 
   const handleLogoutClick = () => {
     dispatch(logoutAction());
+  };
+
+  const handleFavoritesRetryClick = () => {
+    dispatch(fetchFavoritesAction());
   };
 
   return (
@@ -71,10 +74,12 @@ const HeaderView = () => {
           </nav>
         </div>
         {sessionError && <p role="alert">{sessionError}</p>}
-        {isAuthorized && authError && <p role="alert">{authError}</p>}
         {isAuthorized && favoriteError && <p role="alert">{favoriteError}</p>}
-        {isAuthorized && favoritesStatus === RequestStatus.Error && pathname !== AppRoute.Favorites && (
-          <p role="alert">Could not load your bookmarks.</p>
+        {isAuthorized && favoritesStatus === RequestStatus.Error && (
+          <div>
+            <p role="alert">Could not load your bookmarks.</p>
+            <button type="button" onClick={handleFavoritesRetryClick}>Try again</button>
+          </div>
         )}
       </div>
     </header>

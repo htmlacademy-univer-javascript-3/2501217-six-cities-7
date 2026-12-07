@@ -4,7 +4,7 @@ import { AuthorizationStatus, ErrorMessage, RequestStatus } from '@/const';
 import type { AuthorizationState, UserData } from '@/types/auth';
 import type { RequestState } from '@/types/request-status';
 import { invalidateSession } from './action';
-import { checkAuthAction, loginAction, logoutAction } from './api-actions';
+import { checkAuthAction, isLogoutComplete, loginAction, logoutAction } from './api-actions';
 
 interface UserState {
   authorizationStatus: AuthorizationState;
@@ -63,16 +63,12 @@ export const user = createReducer(INITIAL_STATE, (builder) => {
       state.logoutStatus = RequestStatus.Loading;
       state.error = null;
     })
-    .addCase(logoutAction.fulfilled, (state) => {
+    .addMatcher(isLogoutComplete, (state, action) => {
+      const hasFailed = logoutAction.rejected.match(action);
+
       state.authorizationStatus = AuthorizationStatus.NoAuth;
       state.user = null;
-      state.logoutStatus = RequestStatus.Success;
-      state.sessionError = null;
-    })
-    .addCase(logoutAction.rejected, (state, action) => {
-      state.logoutStatus = RequestStatus.Error;
-      if (state.authorizationStatus === AuthorizationStatus.Auth) {
-        state.error = action.payload ?? ErrorMessage.SignOut;
-      }
+      state.logoutStatus = hasFailed ? RequestStatus.Error : RequestStatus.Success;
+      state.sessionError = hasFailed ? action.payload ?? ErrorMessage.SignOut : null;
     });
 });
