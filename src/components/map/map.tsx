@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { Link } from 'react-router-dom';
 
 import { MAP_MAX_ZOOM } from '@/const';
 import type { Offer } from '@/types/offer';
@@ -16,12 +17,16 @@ interface MapProps {
   isInteractive?: boolean;
 }
 
+const ATTRIBUTION_URLS = {
+  leaflet: 'https://leafletjs.com',
+  openStreetMap: 'https://www.openstreetmap.org/copyright',
+} as const;
+
 const PIN_GEOMETRY: Readonly<Pick<L.IconOptions, 'iconSize' | 'iconAnchor'>> = {
   iconSize: [27, 39],
   iconAnchor: [13, 39],
 };
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 const PIN_STYLES = {
   default: {
@@ -36,17 +41,21 @@ const PIN_STYLES = {
 
 const OffersMapView = ({ offers, city, activeOfferId = null, className = 'cities__map map', isInteractive = true }: MapProps) => {
   const mapContainerRef = useRef<HTMLElement | null>(null);
+  const attributionRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const markersRef = useRef<Map<Offer['id'], L.Marker>>();
   const activeMarkerRef = useRef<L.Marker | undefined>();
 
   useEffect(() => {
-    if (!mapContainerRef.current) {
+    const attributionElement = attributionRef.current;
+
+    if (!mapContainerRef.current || !attributionElement) {
       return;
     }
 
     const map = L.map(mapContainerRef.current, {
+      attributionControl: false,
       dragging: isInteractive,
       touchZoom: isInteractive,
       scrollWheelZoom: isInteractive,
@@ -56,8 +65,9 @@ const OffersMapView = ({ offers, city, activeOfferId = null, className = 'cities
       zoomControl: isInteractive,
     });
 
+    L.DomEvent.disableClickPropagation(attributionElement);
+
     L.tileLayer(TILE_URL, {
-      attribution: TILE_ATTRIBUTION,
       maxZoom: MAP_MAX_ZOOM,
     }).addTo(map);
 
@@ -65,6 +75,7 @@ const OffersMapView = ({ offers, city, activeOfferId = null, className = 'cities
     markersLayerRef.current = L.layerGroup().addTo(map);
 
     return () => {
+      L.DomEvent.off(attributionElement);
       map.remove();
       mapInstanceRef.current = null;
       markersLayerRef.current = null;
@@ -114,7 +125,17 @@ const OffersMapView = ({ offers, city, activeOfferId = null, className = 'cities
     }
   }, [activeOfferId, isInteractive, offers]);
 
-  return <section className={className} ref={mapContainerRef} aria-label="Map of rental offers" />;
+  return (
+    <section className={className} ref={mapContainerRef} aria-label="Map of rental offers">
+      <div className="leaflet-bottom leaflet-right">
+        <div className="leaflet-control-attribution leaflet-control" ref={attributionRef}>
+          <Link to={ATTRIBUTION_URLS.leaflet} title="A JS library for interactive maps">Leaflet</Link>
+          {' | © '}
+          <Link to={ATTRIBUTION_URLS.openStreetMap}>OpenStreetMap</Link> contributors
+        </div>
+      </div>
+    </section>
+  );
 };
 
 export const OffersMap = memo(OffersMapView);
