@@ -10,25 +10,25 @@ type OfferStatus = typeof OfferRequestStatus[keyof typeof OfferRequestStatus];
 
 interface OfferState {
   offer: DetailedOffer | null;
-  nearbyOffers: Offer[];
+  nearbyOffers: Offer[] | null;
   status: OfferStatus;
   requestedOfferId: Offer['id'] | null;
   requestId: string | null;
 }
 
-const initialState: OfferState = {
+const INITIAL_STATE: OfferState = {
   offer: null,
-  nearbyOffers: [],
+  nearbyOffers: null,
   status: OfferRequestStatus.Idle,
   requestedOfferId: null,
   requestId: null,
 };
 
-export const offer = createReducer(initialState, (builder) => {
+export const offer = createReducer(INITIAL_STATE, (builder) => {
   builder
-    .addCase(clearOffer, () => initialState)
+    .addCase(clearOffer, () => INITIAL_STATE)
     .addCase(fetchOfferAction.pending, (_state, action) => ({
-      ...initialState,
+      ...INITIAL_STATE,
       status: OfferRequestStatus.Loading,
       requestedOfferId: action.meta.arg,
       requestId: action.meta.requestId,

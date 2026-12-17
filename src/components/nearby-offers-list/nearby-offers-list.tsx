@@ -1,4 +1,5 @@
 import { OfferList } from '@/components/offer-list/offer-list';
+import { CardVariant } from '@/const';
 import type { Offer } from '@/types/offer';
 
 interface NearbyOffersListProps {
@@ -13,8 +14,7 @@ export const NearbyOffersList = ({ offers }: NearbyOffersListProps) => (
     <OfferList
       offers={offers}
       className="near-places__list places__list"
-      cardClassName="near-places__card "
-      imageWrapperClassName="near-places__image-wrapper"
+      cardVariant={CardVariant.Nearby}
     />
   </section>
 );

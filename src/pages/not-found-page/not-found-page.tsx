@@ -4,12 +4,7 @@ import { Header } from '@/components/header/header';
 import { AppRoute } from '@/const';
 import './not-found-page.css';
 
-interface NotFoundPageProps {
-  title?: string;
-  description?: string;
-}
-
-export const NotFoundPage = ({ title = 'Page not found', description = 'The page you are looking for does not exist or may have moved.' }: NotFoundPageProps) => (
+export const NotFoundPage = () => (
   <div className="page page--gray">
     <Header />
     <main className="page__main not-found">
@@ -18,10 +13,10 @@ export const NotFoundPage = ({ title = 'Page not found', description = 'The page
           404
         </span>
         <h1 className="not-found__title">
-          {title}
+          Page not found
         </h1>
         <p className="not-found__description">
-          {description}
+          The page you are looking for does not exist or may have moved.
         </p>
         <Link className="not-found__link button" to={AppRoute.Main}>Go to the main page</Link>
       </section>

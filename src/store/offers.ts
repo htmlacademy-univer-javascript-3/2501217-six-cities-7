@@ -1,26 +1,26 @@
 import { createReducer } from '@reduxjs/toolkit';
 
 import { CITIES, RequestStatus } from '@/const';
-import type { City, Offer } from '@/types/offer';
+import type { CityName, Offer } from '@/types/offer';
 import type { RequestState } from '@/types/request-status';
 import { changeCity } from './action';
 import { fetchOffersAction } from './api-actions';
 
 interface OffersState {
-  city: City['name'];
+  city: CityName;
   offers: Offer[];
   offersStatus: RequestState;
   requestId: string | null;
 }
 
-const initialState: OffersState = {
+const INITIAL_STATE: OffersState = {
   city: CITIES[0],
   offers: [],
   offersStatus: RequestStatus.Idle,
   requestId: null,
 };
 
-export const offers = createReducer(initialState, (builder) => {
+export const offers = createReducer(INITIAL_STATE, (builder) => {
   builder
     .addCase(changeCity, (state, action) => {
       state.city = action.payload;
