@@ -55,6 +55,7 @@ export const ReviewRating = {
   Terribly: 1,
 } as const;
 export const RATING_PERCENTAGE_SCALE = 100;
+export const SINGULAR_COUNT = 1;
 
 export const CITIES = ['Paris', 'Cologne', 'Brussels', 'Amsterdam', 'Hamburg', 'Dusseldorf'] as const;
 

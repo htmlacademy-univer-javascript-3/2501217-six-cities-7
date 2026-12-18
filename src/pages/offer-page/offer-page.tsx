@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 
-import { AppRoute, BookmarkVariant, MAX_OFFER_IMAGES_COUNT, NEARBY_OFFERS_COUNT, OfferRequestStatus } from '@/const';
+import { AppRoute, BookmarkVariant, MAX_OFFER_IMAGES_COUNT, NEARBY_OFFERS_COUNT, OfferRequestStatus, SINGULAR_COUNT } from '@/const';
 import { useAppDispatch, useAppSelector } from '@/hooks/use-store';
 import { clearOffer } from '@/store/action';
 import { fetchOfferAction } from '@/store/api-actions';
@@ -13,8 +13,6 @@ import { NearbyOffersList } from '@/components/nearby-offers-list/nearby-offers-
 import { Spinner } from '@/components/spinner/spinner';
 import { getRatingWidth } from '@/utils/get-rating-width';
 import { OfferReviews } from './offer-reviews';
-
-const SINGULAR_COUNT = 1;
 
 export const OfferPage = () => {
   const { id: offerId } = useParams<'id'>();
