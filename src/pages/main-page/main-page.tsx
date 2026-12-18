@@ -4,7 +4,7 @@ import { CityList } from '@/components/city-list/city-list';
 import { EmptyOffers } from '@/components/empty-offers/empty-offers';
 import { OfferList } from '@/components/offer-list/offer-list';
 import { Header } from '@/components/header/header';
-import { CITIES, RequestStatus, SortType } from '@/const';
+import { CITIES, RequestStatus, SINGULAR_COUNT, SortType } from '@/const';
 import { OffersMap } from '@/components/map/map';
 import { SortingOptions } from '@/components/sorting-options/sorting-options';
 import { Spinner } from '@/components/spinner/spinner';
@@ -83,7 +83,7 @@ export const MainPage = () => {
             <div className="cities__places-container container">
               <section className="cities__places places">
                 <h2 className="visually-hidden">Places</h2>
-                <b className="places__found">{offers.length} places to stay in {city}</b>
+                <b className="places__found">{offers.length} {offers.length === SINGULAR_COUNT ? 'place' : 'places'} to stay in {city}</b>
                 <SortingOptions key={city} sorting={sorting} onSortingChange={handleSortingChange} />
                 <OfferList
                   offers={sortedOffers}

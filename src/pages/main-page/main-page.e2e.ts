@@ -46,6 +46,7 @@ test('sorts all Paris offers and updates the list and map when the city changes'
   }
 
   await page.getByRole('button', { name: CITIES[1] }).click();
+  await expect(page.getByText('1 place to stay in Cologne')).toBeVisible();
   await expect(headings).toHaveText([BROWSER_OFFERS[3].title]);
   await expect(page.getByRole('region', { name: 'Map of rental offers' }).getByTitle(BROWSER_OFFERS[3].title)).toBeVisible();
   await expect(page.getByTitle(BROWSER_OFFERS[0].title)).toHaveCount(0);
